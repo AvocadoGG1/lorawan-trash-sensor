@@ -1,0 +1,89 @@
+# LoRaWAN trash-can fill sensor (a rebuild of the original)
+
+This is a rebuild of the green 3D-printed sensor from the photos. It mounts under the lid of a trash can with velcro and measures the distance down to the rubbish with an ultrasonic sensor. It sends the fill level over LoRaWAN every 15 minutes and deep-sleeps between readings.
+
+## What's in the original
+
+| Part | Identified from photos | Notes |
+|---|---|---|
+| MCU + radio | **Heltec CubeCell HTCC-AB01** (ASR6502, SX1262 LoRa) | Arduino-compatible. Has a LiPo JST connector and charger, micro-USB, U.FL antenna port, and ~10 µA sleep. |
+| Distance sensor | **HC-SR04** ultrasonic | The transducers poke through the front face. Range is 2 cm to 4 m. |
+| Boost converter | **MT3608** module | Steps 3.3–4.2 V up to the 5 V the HC-SR04 needs. |
+| Battery | 1S LiPo pouch (~500–1000 mAh) | Plugs into the CubeCell battery JST (1.25 mm). |
+| Antenna | SMA bulkhead + U.FL pigtail + stub antenna | 915 MHz (US) or 868 MHz (EU). The antenna must match your region. |
+| Enclosure | 3D-printed box with a sliding back lid | "LoRa" is embossed on the antenna wall, and the micro-USB is exposed for charging. |
+| Mount | Velcro square on the lid | Sticks to the underside of the trash-can lid. |
+
+## BOM for a rebuild (~$30)
+
+- Heltec CubeCell HTCC-AB01 (V1 or V2; pick the matching board in the IDE)
+- HC-SR04 ultrasonic module
+- MT3608 boost module
+- 3.7 V LiPo with a 1.25 mm JST plug (check the polarity against the CubeCell silkscreen)
+- U.FL→SMA-female bulkhead pigtail and an SMA antenna for your band
+- 1 kΩ + 2 kΩ resistors (Echo level shifter)
+- Velcro, wire, and PETG filament
+
+## Wiring
+
+```
+ LiPo ──JST──> CubeCell BAT connector   (CubeCell charges it from USB)
+
+ CubeCell Vext (3.3 V, switched) ──> MT3608 VIN+
+ CubeCell GND ─────────────────────> MT3608 VIN-
+ MT3608 VOUT+ (set to 5.0 V!) ─────> HC-SR04 Vcc
+ MT3608 VOUT- ─────────────────────> HC-SR04 Gnd
+
+ CubeCell GPIO1 ───────────────────> HC-SR04 Trig
+ HC-SR04 Echo ──[1 kΩ]──┬──────────> CubeCell GPIO2
+                        [2 kΩ]
+                         │
+                        GND
+```
+
+- **Adjust the MT3608 to 5.0 V with a multimeter before connecting the HC-SR04.** New modules often ship set to 12 V or more.
+- **Power the boost from Vext, not straight from the battery.** The firmware turns Vext off between readings, so the HC-SR04 and MT3608 draw nothing while the board sleeps. That is the difference between a battery lasting months and one lasting days.
+- **Add the Echo divider.** The ASR6502 is a 3.3 V part, and the HC-SR04 drives Echo at 5 V.
+- **Check which pins the original uses.** It may use different GPIOs, so trace its wires and change `PIN_TRIG` and `PIN_ECHO` in the sketch to match.
+- **Or skip the boost entirely.** An **HC-SR04P** or **RCWL-1601** runs at 3.3 V, so you can wire it straight to Vext and leave out both the MT3608 and the divider.
+
+## Firmware — `firmware/TrashSensor/`
+
+1. Install the CubeCell core in the Arduino IDE. Add the board manager URL
+   `https://github.com/HelTecAutomation/CubeCell-Arduino/releases/download/V1.5.0/package_CubeCell_index.json`,
+   then install **CubeCell Development Framework**.
+2. Choose **Tools → Board → CubeCell-Board (HTCC-AB01)**, and set **LORAWAN_REGION** to your region (US915, EU868, etc.).
+3. Create a device in The Things Network (or Helium/ChirpStack): LoRaWAN 1.0.2, OTAA. Copy the DevEUI, JoinEUI/AppEUI and AppKey (MSB) into the sketch.
+4. Set `EMPTY_DEPTH_MM` to the distance from the sensor to the bottom of your empty can.
+5. Upload. The serial monitor at 115200 prints each reading.
+
+The same compile from the command line:
+
+```bash
+arduino-cli compile -b "CubeCell:CubeCell:CubeCell-Board:LORAWAN_REGION=9" firmware/TrashSensor
+```
+
+(`LORAWAN_REGION=9` is US915 and `6` is EU868.)
+
+**Uplink payload (port 2, 5 bytes):** distance in mm (u16), then fill % (u8, where 255 means no echo), then battery in mV (u16). To decode it in TTN, paste `firmware/ttn_decoder.js` into the application's uplink formatter.
+
+**Downlinks:**
+
+| Port | Payload | Effect |
+|---|---|---|
+| 3 | `00 0F` | Set the uplink interval in minutes (this example sets 15). |
+| 4 | `03 84` | Set the empty-can depth in mm (this example sets 900 mm). |
+
+## Enclosure — `enclosure/`
+
+`trash_sensor_case.scad` is parametric, and `box.stl` and `lid.stl` are pre-rendered from it. Measure your boards, adjust the sizes at the top of the file, and re-export. Print in **PETG** if the sensor will sit in the sun.
+
+The floor of the box is the front face, and the transducers go through it. The CubeCell sits in a cradle with its USB port at the antenna wall, and the SMA goes between the two boards. The battery and MT3608 stack on top. The lid slides in last, and the velcro goes in the recess on the lid.
+
+## Seeing the data — `server/ttn_listener.py`
+
+```bash
+pip install paho-mqtt
+```
+
+Then set `TTN_APP_ID`, `TTN_API_KEY` and `TTN_REGION`, and run `python server/ttn_listener.py`.
