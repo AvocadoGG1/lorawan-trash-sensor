@@ -1,6 +1,6 @@
 /*
  * LoRaWAN trash-can fill-level sensor
- * Recreation of: Heltec CubeCell HTCC-AB01 + HC-SR04 + MT3608 boost + 1S LiPo
+ * Recreation of: Heltec CubeCell HTCC-AB02 (Board Plus) + HC-SR04 + MT3608 boost + 1S LiPo
  *
  * Every TX_INTERVAL_MIN minutes the node:
  *   1. switches on Vext (3.3 V) -> MT3608 boosts to 5 V -> HC-SR04 powers up
@@ -10,7 +10,7 @@
  *   5. deep-sleeps (~10 uA on the CubeCell)
  *
  * Arduino IDE / arduino-cli board settings (Tools menu):
- *   Board:        CubeCell-Board (HTCC-AB01)
+ *   Board:        CubeCell-Board Plus (HTCC-AB02)
  *   LORAWAN_REGION: your region (e.g. REGION_US915 / REGION_EU868)
  *   LORAWAN_NETMODE: OTAA
  *   LORAWAN_ADR: ON
@@ -24,9 +24,9 @@
 #include "Arduino.h"
 
 // ---------------------------------------------------------------- pins ----
-// Check these against your wiring (trace the Trig/Echo wires to the header).
-#define PIN_TRIG GPIO1
-#define PIN_ECHO GPIO2   // HC-SR04 Echo is 5 V: use a 1k/2k divider (see README)
+// Confirmed on the original unit with firmware/PinFinder (2026-10-17).
+#define PIN_TRIG GPIO2
+#define PIN_ECHO GPIO1   // HC-SR04 Echo is 5 V: use a 1k/2k divider (see README)
 
 // ------------------------------------------------------------- settings ----
 #define TX_INTERVAL_MIN   15      // default uplink interval
@@ -34,7 +34,7 @@
 #define FULL_DEPTH_MM     100     // distance at which the can counts as 100 % full
 #define N_SAMPLES         5       // readings per measurement (median is used)
 #define SENSOR_WARMUP_MS  150     // time for MT3608 + HC-SR04 to stabilise
-#define ECHO_TIMEOUT_US   30000UL // ~5 m round trip; longer = no echo
+#define ECHO_TIMEOUT_US   30000UL // ~5 m; this clone holds Echo ~70 ms on a miss
 
 // ------------------------------------------------------------ LoRaWAN ----
 // Fill these in from your network server (TTN / Helium / ChirpStack).

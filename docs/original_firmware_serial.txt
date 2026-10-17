@@ -1,0 +1,33 @@
+# Serial output from the original sensor (COM3, 115200 baud, captured 2026-10-17, 30 s, passive)
+
+
+sending packet "Hello world number4.409" , length 23
+sending packet "Hello world number4.419" , length 23
+sending packet "Hello world number4.429" , length 23
+sending packet "Hello world number4.439" , length 23
+sending packet "Hello world number4.449" , length 23
+sending packet "Hello world number4.459" , length 23
+sending packet "Hello world number4.469" , length 23
+sending packet "Hello world number4.479" , length 23
+sending packet "Hello world number4.489" , length 23
+sending packet "Hello world number4.499" , length 23
+sending packet "Hello world number4.509" , length 23
+sending packet "Hello world number4.519" , length 23
+sending packet "Hello world number4.529" , length 23
+sending packet "Hello world number4.539" , length 23
+sending packet "Hello world number4.549" , length 23
+sending packet "Hello world number4.559" , length 23
+sending packet "Hello world number4.569" , length 23
+sending packet "Hello world number4.579" , length 23
+sending packet "Hello world number4.589" , length 23
+sending packet "Hello world number4.599" , length 23
+sending packet "Hello world number4.609" , length 23
+sending packet "Hello world number4.619" , length 23
+sending packet "Hello world number4.629" , length 23
+sending packet "Hello world number4.639" , length 23
+sending packet "Hello world number4.649" , length 23
+sending packet "Hello world number4.659" , length 23
+sending packet "Hello world number4.669" , length 23
+sending packet "Hello world number4.679" , length 23
+sending packet "Hello world number4.689" , length 23
+sending packet "Hello world number4.699" , length 23

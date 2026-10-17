@@ -6,7 +6,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 
 | Part | Identified from photos | Notes |
 |---|---|---|
-| MCU + radio | **Heltec CubeCell HTCC-AB01** (ASR6502, SX1262 LoRa) | Arduino-compatible. Has a LiPo JST connector and charger, micro-USB, U.FL antenna port, and ~10 µA sleep. |
+| MCU + radio | **Heltec CubeCell HTCC-AB02 "Board Plus"** (ASR6502, SX1262 LoRa, built-in OLED) | Arduino-compatible. Has a LiPo connector and charger, micro-USB (CP2102), U.FL antenna port, and low-power sleep. Identified from the numbered header pins (GPIO1–14, RX2/TX2). |
 | Distance sensor | **HC-SR04** ultrasonic | The transducers poke through the front face. Range is 2 cm to 4 m. |
 | Boost converter | **MT3608** module | Steps 3.3–4.2 V up to the 5 V the HC-SR04 needs. |
 | Battery | 1S LiPo pouch (~500–1000 mAh) | Plugs into the CubeCell battery JST (1.25 mm). |
@@ -14,9 +14,24 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 | Enclosure | 3D-printed box with a sliding back lid | "LoRa" is embossed on the antenna wall, and the micro-USB is exposed for charging. |
 | Mount | Velcro square on the lid | Sticks to the underside of the trash-can lid. |
 
+## What we found on the original (2026-10-17)
+
+- **Firmware:** it was running Heltec's stock `LoRaSender` demo. It sent a raw LoRa `"Hello world number…"` packet about once a second, never read the ultrasonic sensor, and didn't use LoRaWAN. No keys or configuration needed saving. The serial capture is in [docs/original_firmware_serial.txt](docs/original_firmware_serial.txt).
+- **Wiring:** Trig is GPIO2 and Echo is GPIO1, found with `firmware/PinFinder`.
+- **Hardware works:** `firmware/DistanceTest` read a steady 18 cm off a nearby object, and 52–62 cm as it moved away. The HC-SR04 and MT3608 work.
+- **Echo timeout:** this HC-SR04 clone holds Echo high for about 70 ms when it hears no echo. Treat any pulse that long as "no reading".
+- **Battery:** it read about 3.3 V, which is low for a LiPo. Charge it fully before field testing.
+
+## Test sketches
+
+| Sketch | What it does |
+|---|---|
+| `firmware/PinFinder` | Pulses each header pin and reports which pin answers with an echo. |
+| `firmware/DistanceTest` | Prints the distance and battery voltage twice a second over USB serial at 115200 baud. |
+
 ## BOM for a rebuild (~$30)
 
-- Heltec CubeCell HTCC-AB01 (V1 or V2; pick the matching board in the IDE)
+- Heltec CubeCell HTCC-AB02 "Board Plus" (an AB01 also works if you change the pins and the board setting)
 - HC-SR04 ultrasonic module
 - MT3608 boost module
 - 3.7 V LiPo with a 1.25 mm JST plug (check the polarity against the CubeCell silkscreen)
@@ -34,8 +49,8 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
  MT3608 VOUT+ (set to 5.0 V!) ─────> HC-SR04 Vcc
  MT3608 VOUT- ─────────────────────> HC-SR04 Gnd
 
- CubeCell GPIO1 ───────────────────> HC-SR04 Trig
- HC-SR04 Echo ──[1 kΩ]──┬──────────> CubeCell GPIO2
+ CubeCell GPIO2 ───────────────────> HC-SR04 Trig
+ HC-SR04 Echo ──[1 kΩ]──┬──────────> CubeCell GPIO1
                         [2 kΩ]
                          │
                         GND
@@ -44,7 +59,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 - **Adjust the MT3608 to 5.0 V with a multimeter before connecting the HC-SR04.** New modules often ship set to 12 V or more.
 - **Power the boost from Vext, not straight from the battery.** The firmware turns Vext off between readings, so the HC-SR04 and MT3608 draw nothing while the board sleeps. That is the difference between a battery lasting months and one lasting days.
 - **Add the Echo divider.** The ASR6502 is a 3.3 V part, and the HC-SR04 drives Echo at 5 V.
-- **Check which pins the original uses.** It may use different GPIOs, so trace its wires and change `PIN_TRIG` and `PIN_ECHO` in the sketch to match.
+- **Trig = GPIO2 and Echo = GPIO1 on the original.** This was confirmed with `firmware/PinFinder`. If you wire a new unit differently, change `PIN_TRIG` and `PIN_ECHO` in the sketch.
 - **Or skip the boost entirely.** An **HC-SR04P** or **RCWL-1601** runs at 3.3 V, so you can wire it straight to Vext and leave out both the MT3608 and the divider.
 
 ## Firmware — `firmware/TrashSensor/`
@@ -52,7 +67,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 1. Install the CubeCell core in the Arduino IDE. Add the board manager URL
    `https://github.com/HelTecAutomation/CubeCell-Arduino/releases/download/V1.5.0/package_CubeCell_index.json`,
    then install **CubeCell Development Framework**.
-2. Choose **Tools → Board → CubeCell-Board (HTCC-AB01)**, and set **LORAWAN_REGION** to your region (US915, EU868, etc.).
+2. Choose **Tools → Board → CubeCell-Board Plus (HTCC-AB02)**, and set **LORAWAN_REGION** to your region (US915, EU868, etc.).
 3. Create a device in The Things Network (or Helium/ChirpStack): LoRaWAN 1.0.2, OTAA. Copy the DevEUI, JoinEUI/AppEUI and AppKey (MSB) into the sketch.
 4. Set `EMPTY_DEPTH_MM` to the distance from the sensor to the bottom of your empty can.
 5. Upload. The serial monitor at 115200 prints each reading.
@@ -60,7 +75,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 The same compile from the command line:
 
 ```bash
-arduino-cli compile -b "CubeCell:CubeCell:CubeCell-Board:LORAWAN_REGION=9" firmware/TrashSensor
+arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" firmware/TrashSensor
 ```
 
 (`LORAWAN_REGION=9` is US915 and `6` is EU868.)
