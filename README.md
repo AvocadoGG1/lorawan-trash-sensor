@@ -115,9 +115,8 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
   - **Box:** pockets for the CubeCell and battery, a pad for the AHT20 and tilt switch, a PG7 cable gland in the floor for the A02YYUW probe, an SMA bulkhead hole and a micro-USB opening.
   - **RecyKOOL bee:** engraved on the outside of the floor, which is the face people see when they lift the bin lid. The side walls read "RecyKOOL" and "FILL SENSOR".
   - **Lid:** screw-down with a gasket groove. The 4 screws sit in corner lobes outside the seal. 4 blind M3 bosses carry a mount that can be swapped once WM decides how sensors may be attached.
-  - **Optional TPU parts:** `gasket.stl` and `usb_plug.stl`.
   - **Size:** about 88 × 74 × 23 mm for the box body (100 × 86 mm across the screw lobes), plus a 3 mm lid.
-  - **Bee artwork:** `art/trace_bee.py` traces it from the RecyKOOL logo into `art/bee_lines.svg`.
+  - **Bee artwork:** `art/trace_bee.py` traces it from the standalone RecyKOOL bee image (both hands, no lettering) into `art/bee_lines.svg`.
 
 **Printing:**
 - 4+ perimeters, 30%+ infill, no supports.
@@ -128,7 +127,9 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
 - print in **PETG or ASA** if possible (a spool is about $20; ask whether the library lets you bring your own filament)
 - or use **"PLA+"/high-temperature PLA**, or at least print in a light color and keep the screws only snug
 
-**No TPU for the gasket?** Lay **2 mm O-ring cord** or **2 mm foam weatherstrip tape** in the lid groove instead.
+**Gasket:** press **2 mm rubber O-ring cord** or **2 mm foam weatherstrip tape** into the groove on the underside of the lid. No printed gasket is needed.
+
+**USB port:** plug it with a store-bought **silicone micro-USB dust plug**, or set `usb_port = false` and charge by opening the lid.
 
 **Hardware:**
 - 4 × M3×16 self-tapping screws

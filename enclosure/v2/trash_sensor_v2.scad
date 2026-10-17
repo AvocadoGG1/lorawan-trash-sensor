@@ -13,18 +13,17 @@
 // Render (from this folder):
 //   openscad -D 'part="box"'      -o box.stl      trash_sensor_v2.scad
 //   openscad -D 'part="lid"'      -o lid.stl      trash_sensor_v2.scad
-//   openscad -D 'part="gasket"'   -o gasket.stl   trash_sensor_v2.scad   (TPU, optional)
-//   openscad -D 'part="usb_plug"' -o usb_plug.stl trash_sensor_v2.scad   (TPU, optional)
 //
 // Print (PLA OK for the pilot; PETG/ASA preferred for summer - see README):
 //   4+ perimeters, 30%+ infill, no supports.
 //   Box floor-down (the bee prints as a recess on the first layers).
 //   Lid groove-side down.
 // Hardware: 4x M3x16 self-tapping screws, PG7 cable gland, SMA bulkhead with
-//   O-ring, 1 g desiccant pack. No TPU? Lay 2 mm O-ring cord or 2 mm foam
-//   weatherstrip in the lid groove instead of the printed gasket.
+//   O-ring, 1 g desiccant pack, 2 mm rubber O-ring cord (or 2 mm foam
+//   weatherstrip) pressed into the lid groove as the gasket, silicone
+//   micro-USB dust plug for the charging port.
 
-part = "all";   // box | lid | gasket | usb_plug | all
+part = "all";   // box | lid | all
 
 /* [Measured parts, mm - caliper notes 2026-10-17] */
 cc_l  = 50;    cc_w  = 26;    cc_h = 14;   // CubeCell AB02 incl. OLED + header pins
@@ -56,10 +55,10 @@ engrave      = 0.8;       // engraving depth
 side_text    = "RecyKOOL";
 side_text2   = "FILL SENSOR";
 
-/* [Gasket] */
-gk_w = 1.8;               // gasket cord width (groove in lid is gk_w + 0.2)
-gk_h = 2.2;               // uncompressed height; groove depth 1.5 -> 0.7 squeeze
-gk_groove_d = 1.5;
+/* [Gasket - 2 mm O-ring cord or foam strip in a lid groove] */
+cord_d = 2.0;
+gk_groove_w = cord_d + 0.2;
+gk_groove_d = cord_d * 0.75;     // ~25 % squeeze when the lid is screwed down
 
 /* [Screw lobes] */
 lobe_r  = 4.5;
@@ -203,7 +202,7 @@ module lid() {
     // screw clearance through the lobes
     for (l = lobes) translate([l[0], l[1], -1]) cylinder(d = screw_d, h = lid_t + 2);
     // gasket groove on the underside, centred on the box rim
-    translate([0, 0, -0.01]) linear_extrude(gk_groove_d) ring2d(wall/2, gk_w + 0.2);
+    translate([0, 0, -0.01]) linear_extrude(gk_groove_d) ring2d(wall/2, gk_groove_w);
     // blind M3 pilots in the mount bosses
     for (i = [-1, 1], j = [-1, 1])
       translate([out_x/2 + i*mount_pitch/2, out_y/2 + j*mount_pitch/2, lid_t + 1])
@@ -211,23 +210,9 @@ module lid() {
   }
 }
 
-module gasket() {
-  linear_extrude(gk_h) ring2d(wall/2, gk_w);
-}
-
-module usb_plug() {           // TPU press-fit plug with a pull tab
-  rrect(usb_w + 4, usb_h + 4, 1.2, 1.5);
-  translate([2 + 0.15, 2 + 0.15, 1.2]) rrect(usb_w - 0.3, usb_h - 0.3, wall - 0.4, 1);
-  translate([usb_w + 3, (usb_h + 4)/2 - 2, 0]) cube([8, 4, 1.2]);
-}
-
 if (part == "box") box();
 else if (part == "lid") lid();
-else if (part == "gasket") gasket();
-else if (part == "usb_plug") usb_plug();
 else {
   box();
   translate([0, out_y + 25, 0]) lid();
-  translate([out_x + 30, 0, 0]) gasket();
-  translate([out_x + 30, out_y + 25, 0]) usb_plug();
 }
