@@ -110,9 +110,32 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
 
 ## Enclosure — `enclosure/`
 
-`trash_sensor_case.scad` is parametric, and `box.stl` and `lid.stl` are pre-rendered from it. Measure your boards, adjust the sizes at the top of the file, and re-export. Print in **PETG** if the sensor will sit in the sun.
+- `enclosure/v1/`: the first quick recreation of the original green box. It has an open sliding lid and isn't sealed.
+- **`enclosure/v2/`: the current design.** It's sealed and sized from caliper measurements of the AB02 and the LiPo.
+  - **Box:** pockets for the CubeCell and battery, a pad for the AHT20 and tilt switch, a PG7 cable gland in the floor for the A02YYUW probe, an SMA bulkhead hole and a micro-USB opening.
+  - **RecyKOOL bee:** engraved on the outside of the floor, which is the face people see when they lift the bin lid. The side walls read "RecyKOOL" and "FILL SENSOR".
+  - **Lid:** screw-down with a gasket groove. The 4 screws sit in corner lobes outside the seal. 4 blind M3 bosses carry a mount that can be swapped once WM decides how sensors may be attached.
+  - **Optional TPU parts:** `gasket.stl` and `usb_plug.stl`.
+  - **Size:** about 88 × 74 × 23 mm for the box body (100 × 86 mm across the screw lobes), plus a 3 mm lid.
+  - **Bee artwork:** `art/trace_bee.py` traces it from the RecyKOOL logo into `art/bee_lines.svg`.
 
-The floor of the box is the front face, and the transducers go through it. The CubeCell sits in a cradle with its USB port at the antenna wall, and the SMA goes between the two boards. The battery and MT3608 stack on top. The lid slides in last, and the velcro goes in the recess on the lid.
+**Printing:**
+- 4+ perimeters, 30%+ infill, no supports.
+- Print the box floor-down; the bee prints as a recess in the first layers.
+- Print the lid groove-side down.
+
+**PLA is fine for prototypes and the pilot, but it softens at about 55–60 °C.** A closed bin in a Valley summer can get that hot, so for summer deployment:
+- print in **PETG or ASA** if possible (a spool is about $20; ask whether the library lets you bring your own filament)
+- or use **"PLA+"/high-temperature PLA**, or at least print in a light color and keep the screws only snug
+
+**No TPU for the gasket?** Lay **2 mm O-ring cord** or **2 mm foam weatherstrip tape** in the lid groove instead.
+
+**Hardware:**
+- 4 × M3×16 self-tapping screws
+- a PG7 cable gland
+- an SMA bulkhead pigtail with an O-ring
+- a 1 g desiccant packet
+- optionally, conformal-coat spray for the CubeCell
 
 ## Seeing the data — `server/ttn_listener.py`
 
