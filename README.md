@@ -80,7 +80,26 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
 
 (`LORAWAN_REGION=9` is US915 and `6` is EU868.)
 
-**Uplink payload (port 2, 5 bytes):** distance in mm (u16), then fill % (u8, where 255 means no echo), then battery in mV (u16). To decode it in TTN, paste `firmware/ttn_decoder.js` into the application's uplink formatter.
+**Uplink payload (port 2, 8 bytes):**
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 0–1 | Distance in mm (u16) | 0 means no echo. |
+| 2 | Fill % (u8) | 255 means unknown. |
+| 3–4 | Battery in mV (u16) | |
+| 5 | Flags | bit 0 = low battery, bit 1 = lid open, bit 2 = no echo, bit 3 = temperature valid. |
+| 6–7 | Temperature (s16, units of 0.1 °C) | |
+
+`firmware/ttn_decoder.js` decodes it. It works in TTN, and in the Helium console as a "Custom Script" decoder.
+
+**Smart behavior:**
+
+| Feature | Parts needed | How it works |
+|---|---|---|
+| Low-battery alert | None | Below 3.5 V, each message carries the low-battery flag, the listener prints an alert, and the sensor slows to one report an hour to stretch the battery. |
+| Faster reports when nearly full | None | At 80% full or more, it reports every 5 minutes instead of every 15. |
+| Skip readings while the lid is open | SW-520D tilt switch between **GPIO3** and **GND**, set `USE_TILT_SWITCH 1` | Mount the switch so it's closed when the lid is shut. If the lid is open, the sensor retries every 60 s. After 5 tries it sends with the lid-open flag. |
+| Temperature correction | AHT20 on **SDA/SCL**, powered from **Vext**, set `USE_AHT20 1` | Corrects the speed of sound for air temperature. Without it, 20 °C is assumed, which is about 3% off at 40 °C. |
 
 **Downlinks:**
 

@@ -28,11 +28,19 @@ def on_message(client, userdata, msg):
     if data is None:
         return
     rssi = up["uplink_message"]["rx_metadata"][0].get("rssi")
+    temp = data.get("temperature_c")
     print(
         f"{up['received_at'][:19]}  {dev:<20} "
         f"fill={data['fill_percent']}%  dist={data['distance_mm']}mm  "
-        f"batt={data['battery_v']:.2f}V  rssi={rssi}"
+        f"batt={data['battery_v']:.2f}V  "
+        f"temp={'-' if temp is None else f'{temp:.1f}C'}  rssi={rssi}"
     )
+    if data.get("low_battery"):
+        print(f"  !! LOW BATTERY on {dev} ({data['battery_v']:.2f} V) - charge or swap soon")
+    if data.get("lid_open"):
+        print(f"  !! {dev}: lid was open, no reading this time")
+    if data.get("no_echo"):
+        print(f"  !! {dev}: no echo - sensor blocked, dirty or mis-aimed?")
 
 
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
