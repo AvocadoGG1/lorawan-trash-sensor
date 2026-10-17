@@ -18,7 +18,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 
 - **Firmware:** it was running Heltec's stock `LoRaSender` demo. It sent a raw LoRa `"Hello world number…"` packet about once a second, never read the ultrasonic sensor, and didn't use LoRaWAN. No keys or configuration needed saving. The serial capture is in [docs/original_firmware_serial.txt](docs/original_firmware_serial.txt).
 - **Wiring:** Trig is GPIO2 and Echo is GPIO1, found with `firmware/PinFinder`.
-- **Hardware works:** `firmware/DistanceTest` read a steady 18 cm off a nearby object, and 52–62 cm as it moved away. The HC-SR04 and MT3608 work.
+- **Hardware works:** `firmware/DistanceTest` read steadily (±1 cm) at 18 cm, 50 cm and 88 cm, the last from a shelf about 1 m from a wall. That covers a typical bin depth. The HC-SR04 and MT3608 work.
 - **Echo timeout:** this HC-SR04 clone holds Echo high for about 70 ms when it hears no echo. Treat any pulse that long as "no reading".
 - **Battery:** it read about 3.3 V, which is low for a LiPo. Charge it fully before field testing.
 
