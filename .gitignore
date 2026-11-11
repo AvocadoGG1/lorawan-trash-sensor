@@ -2,3 +2,13 @@ __pycache__/
 *.pyc
 build/
 .vscode/
+
+# KiCad local state and generated reports
+*.kicad_prl
+fp-info-cache
+*-backups/
+*.lck
+hardware/kicad/drc.json
+hardware/kicad/erc.rpt
+hardware/kicad/netlist.net
+hardware/gen/route.log

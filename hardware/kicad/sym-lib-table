@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "trashsense")(type "KiCad")(uri "${KIPRJMOD}/trashsense.kicad_sym")(options "")(descr "Project symbols"))
+)
