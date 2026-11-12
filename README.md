@@ -46,6 +46,24 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 
 The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every part, and the bought items that are not soldered (battery, probe, antenna, cable gland, programming cable).
 
+### Cost
+
+Roughly $95 in parts per sensor, at single-unit prices before shipping and tax. Five prices were looked up; the rest are estimates.
+
+| Item | Price | Basis |
+|---|---|---|
+| RAK3172 radio module | $10.27 | DigiKey, 2026-11-09 |
+| Battery pack (Adafruit 354) | $19.95 | Adafruit, 2026-11-12 |
+| Ultrasonic probe (DFRobot SEN0311) | $15.90 | DFRobot store, 2026-11-12; $17.88 at DigiKey |
+| Antenna (Linx ANT-916-CW-HWR-SMA) | $12.30 | DigiKey, 2026-11-12 |
+| SMA connector (Amphenol 132291-12) | $8.20 to $9.36 | Mouser and DigiKey, as listed by a price aggregator, 2026-11-11 |
+| Rest of the board parts | about $12 | Estimate. Only the charger was checked (about £2 at DigiKey UK). |
+| Bare circuit board | about $3 to $5 | Estimate for a small batch. |
+| Printed box, lid and pole mount | about $5 to $7 | Estimate. The three parts are 233 cm³ if printed solid, less with infill. |
+| Screws, gland, O-rings, hose clamps, desiccant | about $6 | Estimate. |
+
+Not included: a programming cable (bought once, about $20, an estimate), the optional solar panel, paying a factory to solder the board, and the LoRaWAN gateway or network fees.
+
 ### Wiring
 
 Screw terminal J4, from the top of the board:
