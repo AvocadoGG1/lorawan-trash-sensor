@@ -22,6 +22,9 @@ function decodeUplink(input) {
     data.lid_open = !!(flags & 0x02);
     data.no_echo = !!(flags & 0x04);
     data.temperature_c = flags & 0x08 ? t / 10 : null;
+    // rev A board (RAK3172) only; always false from the CubeCell firmware
+    data.lid_closed = !!(flags & 0x10);
+    data.external_power = !!(flags & 0x20);
   }
   return { data: data };
 }

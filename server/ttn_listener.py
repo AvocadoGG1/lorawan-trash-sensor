@@ -39,6 +39,10 @@ def on_message(client, userdata, msg):
         print(f"  !! LOW BATTERY on {dev} ({data['battery_v']:.2f} V) - charge or swap soon")
     if data.get("lid_open"):
         print(f"  !! {dev}: lid was open, no reading this time")
+    if data.get("lid_closed"):
+        print(f"  .. {dev}: bin lid is closed, fill level not measured")
+    if data.get("external_power"):
+        print(f"  .. {dev}: USB or solar power present")
     if data.get("no_echo"):
         print(f"  !! {dev}: no echo - sensor blocked, dirty or mis-aimed?")
 
