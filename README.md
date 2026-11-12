@@ -4,6 +4,10 @@ A battery-powered sensor that reports how full the shared trash containers at an
 
 The waste hauler does not allow anything inside or attached to its containers (2026-11-02), so the sensor mounts outside them. From above, a closed bin lid looks like trash, so the sensor reports "lid closed" instead of a fill level when it sees the lid.
 
+![The rev A sensor: case drawing, board layout and firmware feed an exploded assembly, which becomes the finished device on its pole](docs/overview/overview.png)
+
+The picture is drawn from the design files; it is not a photo. The probe's shape, the pole, the hose clamps and the battery pack are stand-ins. [docs/overview/assembly.mp4](docs/overview/assembly.mp4) is a short animation of the parts coming together.
+
 This repository holds two generations:
 
 - **Rev A board (current).** A custom board around a RAKwireless RAK3172 module, in the v3 enclosure. It is described in the next section. **None of it has been built yet:** the board has not been ordered, the firmware has been compiled but never run on hardware, and the enclosure has not been printed.
@@ -36,6 +40,7 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 | `firmware/TrashSensorRAK3172/` | Firmware source (RAK RUI3 Arduino core). |
 | `firmware/bin/` | The compiled firmware, `.bin` and `.hex`. |
 | `enclosure/v3/` | Enclosure source, STL and 3MF files, pictures. |
+| `docs/overview/` | The overview picture above, its four parts as separate files, and the assembly animation (MP4 and GIF). |
 
 **The board was placed and routed by a script and no person has reviewed it.** Have someone who has built boards look over the schematic PDF and the layout, and order a small prototype batch before anything larger. 15 reference designators had no room on the silkscreen and appear on the fabrication layer only.
 
@@ -306,6 +311,10 @@ Assembly:
 6. Check the battery polarity, plug it into J3 and lay it in its bay with the desiccant.
 7. Screw the lid on.
 8. Fix the mount to the pole or wall first. Then hang the box under it with the four M3×10 screws, and screw the antenna on from below.
+
+![Animation: the board and battery drop into the box, the antenna and probe go on, the lid and mount follow, and the unit ends up on a pole](docs/overview/assembly.gif)
+
+The animation shows how the parts stack. It does not follow the working order above: on site the mount goes on the pole before the box hangs from it.
 
 Mount the box so the pole is behind the long wall on the battery side (the mount does this). That keeps the antenna about 85 mm from a metal pole. Tilt the antenna away from the probe's 60 degree beam.
 
