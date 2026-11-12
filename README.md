@@ -1,8 +1,137 @@
-# LoRaWAN trash-can fill sensor (a rebuild of the original)
+# LoRaWAN trash-bin fill sensor
 
-This is a rebuild of the green 3D-printed sensor from the photos. It mounts under the lid of a trash can with velcro and measures the distance down to the rubbish with an ultrasonic sensor. It sends the fill level over LoRaWAN every 15 minutes and deep-sleeps between readings.
+A battery-powered sensor that reports how full the shared trash containers at an apartment complex are. It hangs from a pole or wall above the bin area, looks down, and measures the distance to the trash with a waterproof ultrasonic probe. It sends the fill level over LoRaWAN every 15 minutes and sleeps between readings.
 
-## What's in the original
+The waste hauler does not allow anything inside or attached to its containers (2026-11-02), so the sensor mounts outside them. From above, a closed bin lid looks like trash, so the sensor reports "lid closed" instead of a fill level when it sees the lid.
+
+This repository holds two generations:
+
+- **Rev A board (current).** A custom board around a RAKwireless RAK3172 module, in the v3 enclosure. It is described in the next section. **None of it has been built yet:** the board has not been ordered, the firmware has been compiled but never run on hardware, and the enclosure has not been printed.
+- **CubeCell prototype (earlier).** A rebuild of the original green sensor that sat under a bin lid. It is described from "What's in the original" onward.
+
+Both send the same 8-byte uplink, so one decoder and one listener serve both.
+
+## Rev A board
+
+| Block | Part |
+|---|---|
+| Radio and MCU | RAKwireless RAK3172 (STM32WLE5, US915), FCC-certified module |
+| Distance sensor | DFRobot A02YYUW waterproof ultrasonic probe on a 6-way screw terminal |
+| Second sensor (optional) | Qwiic connector and a 4-pin header on the switched rail, for a time-of-flight or radar breakout |
+| Temperature | TI TMP1075 on the board, used for the speed of sound |
+| Power | 1S Li-ion pack (Adafruit 354, 4400 mAh), TI BQ24074 charger fed from USB-C or a 6 V solar panel |
+| Sensor rail | TI TPS22917 load switch: the probe, the temperature sensor and the I2C pull-ups are off during sleep |
+| Antenna | SMA connector on the underside of the board for an external 915 MHz antenna |
+| Programming | 6-pin serial header (J6), SWD header (J7), RESET and BOOT buttons |
+
+The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and the reasoning behind each part are in [HANDOFF.md](HANDOFF.md).
+
+### Files
+
+| Path | What it is |
+|---|---|
+| `hardware/gen/design.py` | The single source for the board: every part, net, position and part number. Edit this, never the KiCad files. |
+| `hardware/kicad/` | Generated KiCad 10 project. ERC and DRC report 0 errors and 0 warnings. |
+| `hardware/fab/` | Manufacturing files: Gerber and drill zip, placement CSV, BOM CSV, schematic PDF, STEP model, top and bottom pictures. Rebuild them with `python hardware/gen/export.py`. |
+| `firmware/TrashSensorRAK3172/` | Firmware source (RAK RUI3 Arduino core). |
+| `firmware/bin/` | The compiled firmware, `.bin` and `.hex`. |
+| `enclosure/v3/` | Enclosure source, STL and 3MF files, pictures. |
+
+**The board was placed and routed by a script and no person has reviewed it.** Have someone who has built boards look over the schematic PDF and the layout, and order a small prototype batch before anything larger. 15 reference designators had no room on the silkscreen and appear on the fabrication layer only.
+
+The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every part, and the bought items that are not soldered (battery, probe, antenna, cable gland, programming cable).
+
+### Wiring
+
+Screw terminal J4, from the top of the board:
+
+| Terminal | Connects to | A02YYUW wire |
+|---|---|---|
+| 3V3 | Switched 3.3 V | red |
+| GND | Ground | black |
+| RX | Probe RX | yellow |
+| TX | Probe TX | white |
+| SOL+ | Solar panel + (optional) | |
+| SOL- | Solar panel - (optional) | |
+
+- The wire colours are from memory and are printed on the silkscreen. Check them against the probe's own documentation before powering it.
+- Cut the plug off the probe cable. A plug will not pass through the PG7 gland.
+- The solar panel must be a "6 V" type with an open-circuit voltage of 9 V or less.
+- Battery connector J3: pin 1 is minus and pin 2 is plus. JST-PH polarity is not standardised, so check the pack with a multimeter. A reversed plug does no damage, but the board will not run.
+- Charging stops below about 0 C and above about 50 C. In summer the box may be too hot to charge during the day.
+
+### Flashing
+
+The compiled firmware is in `firmware/bin/`. It was built for US915 sub-band 2 with no keys in it. **It has not been run on a board.**
+
+1. Connect a 3.3 V FTDI-style serial cable to J6. Pin 1 is ground, pin 4 goes to the module's RX and pin 5 comes from the module's TX. J6 does not power the board, so plug in the battery or USB-C as well.
+2. Upload through the bootloader that RAK ships on the module:
+
+```bash
+arduino-cli upload -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard -p COM5 --input-dir firmware/bin firmware/TrashSensorRAK3172
+```
+
+3. Open the port at 115200 baud and set the keys from your network server. The module keeps them in flash:
+
+```
+AT+DEVEUI=0000000000000000
+AT+APPEUI=0000000000000000
+AT+APPKEY=00000000000000000000000000000000
+ATZ
+```
+
+`COM5` stands for whatever port the cable gets. The `.hex` file is for STM32CubeProgrammer; it starts at 0x08006000, above RAK's bootloader, so do not erase the whole chip.
+
+To build the firmware yourself, add RAK's board index to arduino-cli, install the core and compile:
+
+```bash
+arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_com_rui_index.json
+```
+
+```bash
+arduino-cli core install rak_rui:stm32
+```
+
+```bash
+arduino-cli compile -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
+```
+
+The keys can also be compiled in: fill in the three `OTAA_` lines at the top of the sketch.
+
+**Network:** the LoRaWAN network is not decided. The candidates are Helium and our own gateway; TTN has no coverage at the site. The firmware uses US915 sub-band 2. Change `US915_SUBBAND_MASK` if the gateway uses another sub-band.
+
+### Setting it up on site
+
+The sensor measures from above, so it needs three distances. Send them as downlinks (table below) once the unit is mounted; each uplink reports the distance it measured, which is the number to send.
+
+| Setting | Port | How to find it |
+|---|---|---|
+| Lid distance | 5 | The reported distance while the bin lid is closed. |
+| Empty depth | 4 | The reported distance into the empty bin with the lid open. |
+| Full depth | 6 | The distance at which the bin counts as full, for example to its rim. |
+
+- A reading within 40 mm of the lid distance is sent as "lid closed" with fill 255 (unknown). **A bin heaped exactly to lid height is misread as closed.** This is an open problem.
+- The lid check is off until a lid distance is sent.
+- The A02YYUW converts echo time to distance itself. The firmware assumes it does so for 20 C and rescales to the measured temperature. That assumption is not confirmed; set `TEMP_CORRECTION` to 0 in the sketch to send the raw distance.
+- The temperature comes from the board inside the box, which in direct sun is warmer than the air.
+
+### Not yet verified
+
+Confirm these before ordering parts or relying on them:
+
+- **Nothing has run on hardware.** The firmware compiles, and its frame parser and fill calculation pass a test on a PC. Joining, sleeping, the sensor rail, the battery reading and the downlinks are untested.
+- **A02YYUW wire colours** are from memory. The frame format (0xFF, high byte, low byte, checksum; millimetres; 9600 baud) matches DFRobot's wiki.
+- **A02YYUW probe size.** The enclosure's clamp assumes a 22 mm body. Measure the probe and set `probe_d`.
+- **Battery plug polarity** (see Wiring).
+- **Part numbers.** These were looked up and exist as described: Phoenix 1984659, Amphenol 132291-12 (ships with a nut and lock washer), Linx ANT-916-CW-HWR-SMA (the tilt-and-swivel version), GCT USB4125-GF-A, Diodes DMG2305UX-7, Murata NCP18XH103F03RB, Lite-On LTST-C191KFKT, Littelfuse SP0502BAHTG, Wurth 61300611121, Samsung CL21A226MPQNNNE. The RAK3172 was checked on DigiKey on 2026-11-09. The remaining passives, the green LED, the other two pin headers, the buttons, the diodes, the JST connectors and the TI and Microchip parts were not looked up one by one.
+- **The Murata thermistor** is marked "not recommended for new designs" by some distributors. It is still stocked; any 10 k NTC with a B value near 3380 in 0603 replaces it.
+- **RF performance.** The 51 ohm antenna trace is a formula result. Nothing was simulated or measured.
+- **Battery life.** The estimate is 2 to 2.5 mAh a day at 15-minute readings, plus self-discharge, which fits the 4400 mAh pack for more than a year. Nothing was measured.
+- **SMA thread.** The KiCad model shows 9.7 mm of the connector outside the floor. How much of that is thread was not checked.
+
+## The CubeCell prototype
+
+### What's in the original
 
 | Part | Identified from photos | Notes |
 |---|---|---|
@@ -14,7 +143,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 | Enclosure | 3D-printed box with a sliding back lid | "LoRa" is embossed on the antenna wall, and the micro-USB is exposed for charging. |
 | Mount | Velcro square on the lid | Sticks to the underside of the trash-can lid. |
 
-## What we found on the original (2026-10-17)
+### What we found on the original (2026-10-17)
 
 - **Firmware:** it was running Heltec's stock `LoRaSender` demo. It sent a raw LoRa `"Hello world number…"` packet about once a second, never read the ultrasonic sensor, and didn't use LoRaWAN. No keys or configuration needed saving. The serial capture is in [docs/original_firmware_serial.txt](docs/original_firmware_serial.txt).
 - **Wiring:** Trig is GPIO2 and Echo is GPIO1, found with `firmware/PinFinder`.
@@ -22,14 +151,14 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 - **Echo timeout:** this HC-SR04 clone holds Echo high for about 70 ms when it hears no echo. Treat any pulse that long as "no reading".
 - **Battery:** it read about 3.3 V, which is low for a LiPo. Charge it fully before field testing.
 
-## Test sketches
+### Test sketches
 
 | Sketch | What it does |
 |---|---|
 | `firmware/PinFinder` | Pulses each header pin and reports which pin answers with an echo. |
 | `firmware/DistanceTest` | Prints the distance and battery voltage twice a second over USB serial at 115200 baud. |
 
-## BOM for a rebuild (~$30)
+### BOM for a rebuild (~$30)
 
 - Heltec CubeCell HTCC-AB02 "Board Plus" (an AB01 also works if you change the pins and the board setting)
 - HC-SR04 ultrasonic module
@@ -39,7 +168,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 - 1 kΩ + 2 kΩ resistors (Echo level shifter)
 - Velcro, wire, and PETG filament
 
-## Wiring
+### Wiring
 
 ```
  LiPo ──JST──> CubeCell BAT connector   (CubeCell charges it from USB)
@@ -62,7 +191,7 @@ This is a rebuild of the green 3D-printed sensor from the photos. It mounts unde
 - **Trig = GPIO2 and Echo = GPIO1 on the original.** This was confirmed with `firmware/PinFinder`. If you wire a new unit differently, change `PIN_TRIG` and `PIN_ECHO` in the sketch.
 - **Or skip the boost entirely.** An **HC-SR04P** or **RCWL-1601** runs at 3.3 V, so you can wire it straight to Vext and leave out both the MT3608 and the divider.
 
-## Firmware — `firmware/TrashSensor/`
+### Firmware — `firmware/TrashSensor/`
 
 1. Install the CubeCell core in the Arduino IDE. Add the board manager URL
    `https://github.com/HelTecAutomation/CubeCell-Arduino/releases/download/V1.5.0/package_CubeCell_index.json`,
@@ -80,6 +209,8 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
 
 (`LORAWAN_REGION=9` is US915 and `6` is EU868.)
 
+## Uplink and downlinks (both generations)
+
 **Uplink payload (port 2, 8 bytes):**
 
 | Bytes | Field | Notes |
@@ -87,12 +218,12 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
 | 0–1 | Distance in mm (u16) | 0 means no echo. |
 | 2 | Fill % (u8) | 255 means unknown. |
 | 3–4 | Battery in mV (u16) | |
-| 5 | Flags | bit 0 = low battery, bit 1 = lid open, bit 2 = no echo, bit 3 = temperature valid. |
+| 5 | Flags | bit 0 = low battery, bit 1 = lid open (CubeCell tilt switch only), bit 2 = no echo, bit 3 = temperature valid, bit 4 = lid closed (rev A only; fill is 255), bit 5 = USB or solar power present (rev A only). |
 | 6–7 | Temperature (s16, units of 0.1 °C) | |
 
 `firmware/ttn_decoder.js` decodes it. It works in TTN, and in the Helium console as a "Custom Script" decoder.
 
-**Smart behavior:**
+**Smart behavior (CubeCell firmware; the rev A firmware keeps the first two rows):**
 
 | Feature | Parts needed | How it works |
 |---|---|---|
@@ -107,18 +238,23 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
 |---|---|---|
 | 3 | `00 0F` | Set the uplink interval in minutes (this example sets 15). |
 | 4 | `03 84` | Set the empty-can depth in mm (this example sets 900 mm). |
+| 5 | `04 4C` | Rev A only: set the distance to the closed lid in mm (this example sets 1100 mm). `00 00` turns the lid check off. |
+| 6 | `03 20` | Rev A only: set the distance at which the bin counts as full, in mm (this example sets 800 mm). |
+
+The rev A firmware saves these settings to flash. The CubeCell firmware forgets them at reset.
 
 ## Enclosure — `enclosure/`
 
+- **`enclosure/v3/`: the current design, for the rev A board.** See "Enclosure v3" below.
 - `enclosure/v1/`: the first quick recreation of the original green box. It has an open sliding lid and isn't sealed.
-- **`enclosure/v2/`: the current design.** It's sealed and sized from caliper measurements of the AB02 and the LiPo.
+- `enclosure/v2/`: the sealed box for the CubeCell prototype, sized from caliper measurements of the AB02 and the LiPo.
   - **Box:** pockets for the CubeCell and battery, a pad for the AHT20 and tilt switch, a PG7 cable gland in the floor for the A02YYUW probe, an SMA bulkhead hole and a micro-USB opening.
   - **RecyKOOL bee:** engraved on the outside of the floor, which is the face people see when they lift the bin lid. The side walls read "RecyKOOL" and "FILL SENSOR".
   - **Lid:** screw-down with a gasket groove. The 4 screws sit in corner lobes outside the seal. 4 blind M3 bosses carry a mount that can be swapped once WM decides how sensors may be attached.
   - **Size:** about 88 × 74 × 23 mm for the box body (100 × 86 mm across the screw lobes), plus a 3 mm lid.
   - **Bee artwork:** `art/trace_bee.py` traces it from the standalone RecyKOOL bee image (both hands, no lettering) into `art/bee_lines.svg`.
 
-**Printing:**
+**Printing (v2 and v3):**
 - 4+ perimeters, 30%+ infill, no supports.
 - Print the box floor-down; the bee prints as a recess in the first layers.
 - Print the lid groove-side down.
@@ -131,12 +267,49 @@ arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" f
 
 **USB port:** plug it with a store-bought **silicone micro-USB dust plug**, or set `usb_port = false` and charge by opening the lid.
 
-**Hardware:**
+**Hardware (v2):**
 - 4 × M3×16 self-tapping screws
 - a PG7 cable gland
 - an SMA bulkhead pigtail with an O-ring
 - a 1 g desiccant packet
 - optionally, conformal-coat spray for the CubeCell
+
+### Enclosure v3
+
+![Enclosure v3 on its pole mount](enclosure/v3/preview.png)
+
+The box hangs with its floor facing the bins. Other views: [from below](enclosure/v3/preview_bottom.png), [inside](enclosure/v3/preview_inside.png), [wall mount](enclosure/v3/preview_wall.png). **It has not been printed.** The board's 3D model from KiCad was checked against the box mesh and nothing collides.
+
+- **Box:** about 100 × 88 × 27 mm (112 × 100 mm across the screw lobes, 143 mm long with the probe clamp). Inside are four 5 mm standoffs for the board, a wiring bay beside the screw terminal, and a bay for the battery pack.
+- **Antenna:** the board's SMA connector passes down through the floor. An O-ring and the connector's own nut seal it from outside, and the nut also clamps that corner of the board.
+- **Probe:** a PG7 gland in the end wall takes the cable. A split clamp on the same wall holds the probe pointing down, about 104 mm from the antenna.
+- **Lid:** screw-down with a gasket groove, and four blind M3 bosses for the mount.
+- **Mounts:** `mount_pole` has a V saddle and slots for two hose clamps; it fits round and square poles. `mount_wall` has four screw holes. Both are L-shaped, so the box stays level, and their top plate shades the box and the probe.
+- **USB-C** is inside; charge with the lid off. `usb_port = true` adds an opening in line with the socket, which then needs a plug.
+
+Print the mounts on their side, as exported, with a brim. They stand 150 mm tall. Use ASA or PETG in a light colour.
+
+Hardware:
+- 4 × M3×16 self-tapping screws (lid), 4 × M3×6 (board), 4 × M3×10 (mount to lid)
+- 1 × M3×16 machine screw and nut (probe clamp)
+- a PG7 cable gland, 2 mm O-ring cord for the lid
+- a 6 × 1.5 mm O-ring and an M6 flat washer for the SMA connector
+- two hose clamps (pole mount) or four screws up to 5 mm (wall mount)
+- a desiccant packet
+
+Assembly:
+1. Press the O-ring cord into the lid groove.
+2. Lower the board into the box so the SMA connector goes through the floor, and fix it with the four M3×6 screws.
+3. From outside, put the O-ring, the washer, the lock washer and the nut on the SMA connector. Tighten until snug.
+4. Fit the gland. Feed the probe cable through it and wire it to J4 (see Wiring).
+5. Push the probe into the clamp, facing down, and tighten the clamp screw.
+6. Check the battery polarity, plug it into J3 and lay it in its bay with the desiccant.
+7. Screw the lid on.
+8. Fix the mount to the pole or wall first. Then hang the box under it with the four M3×10 screws, and screw the antenna on from below.
+
+Mount the box so the pole is behind the long wall on the battery side (the mount does this). That keeps the antenna about 85 mm from a metal pole. Tilt the antenna away from the probe's 60 degree beam.
+
+To change a dimension, edit `enclosure/v3/trash_sensor_v3.scad` and run `python enclosure/v3/export.py`, which writes the STL, 3MF and picture files. It needs OpenSCAD.
 
 ## Seeing the data — `server/ttn_listener.py`
 
@@ -145,3 +318,5 @@ pip install paho-mqtt
 ```
 
 Then set `TTN_APP_ID`, `TTN_API_KEY` and `TTN_REGION`, and run `python server/ttn_listener.py`.
+
+The listener connects to The Things Network's MQTT server. TTN has no coverage at the apartment site, and the network for the rev A sensors (Helium or our own gateway) is not decided. `firmware/ttn_decoder.js` works unchanged in the Helium console and in ChirpStack; the listener's host and topic would need changing for either.
