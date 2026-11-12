@@ -175,7 +175,9 @@ class Item:
             elif ang == 180:
                 self.right = max(self.right, x + 2.54 + lab)
             elif ang == 270:      # pin at top, label runs right from the stub end
-                self.up = max(self.up, y + 2.54 + 2.0)
+                self.ntop = getattr(self, "ntop", 0) + (1 if net else 0)
+                # a second labelled top pin gets a longer stub so the labels stack
+                self.up = max(self.up, y + 2.54 + 2.0 + 3.81 * max(0, self.ntop - 1))
                 self.right = max(self.right, x + lab)
             else:                 # pin at bottom
                 self.down = max(self.down, -y + 2.54 + 2.0)
@@ -325,6 +327,7 @@ def emit_symbol(it, out):
     out.append(node)
 
     seen = set()
+    ntop = 0
     for num, name, px, py, ang, length in it.pins:
         sx, sy = x + px, y - py
         key = (round(sx, 3), round(sy, 3))
@@ -347,8 +350,10 @@ def emit_symbol(it, out):
             out.append(wire(sx, sy, sx + 2.54, sy))
             out.append(glabel(net, sx + 2.54, sy, 0))
         elif ang == 270:
-            out.append(wire(sx, sy, sx, sy - 2.54))
-            out.append(glabel(net, sx, sy - 2.54, 0))
+            stub = 2.54 + 3.81 * ntop
+            ntop += 1
+            out.append(wire(sx, sy, sx, sy - stub))
+            out.append(glabel(net, sx, sy - stub, 0))
         else:
             out.append(wire(sx, sy, sx, sy + 2.54))
             out.append(glabel(net, sx, sy + 2.54, 0))
@@ -376,7 +381,7 @@ def build():
         emit_symbol(items[ref], body)
 
     # one PWR_FLAG per net that has power-input pins but no power-output pin
-    fx, fy = 470.0, 388.0
+    fx, fy = 30.0, 388.0   # bottom-left, clear of the title block
     body.append(text("Power flags (tell ERC these nets are driven)", fx - 8, fy - 12, 1.6))
     for i, net in enumerate(D.PWR_FLAG_NETS):
         x, y = snap(fx + i * 35.0), snap(fy)
