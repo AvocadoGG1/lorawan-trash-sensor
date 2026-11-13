@@ -1,0 +1,10 @@
+board/
+stl/
+frames*/
+promo_frames/
+promo_test/
+*.wrl
+nozones.kicad_pcb
+*_raw.png
+smoke_*.png
+page/img/

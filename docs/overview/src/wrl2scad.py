@@ -1,0 +1,163 @@
+"""Turn KiCad's VRML board export into per-colour binary STL files plus an OpenSCAD
+module that imports them with their colours, so OpenSCAD can draw a coloured board.
+
+    python wrl2scad.py board.wrl outdir
+"""
+import math
+import os
+import re
+import struct
+import sys
+
+text = open(sys.argv[1], encoding="utf8", errors="replace").read()
+text = re.sub(r"#[^\n]*", "", text)
+tok = re.findall(r"[\[\]{}]|[^\s,\[\]{}]+", text)
+pos = 0
+defs = {}
+NUM = re.compile(r"^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
+
+
+def is_num(t):
+    return bool(NUM.match(t))
+
+
+def parse_node():
+    """Returns a dict {type, fields} (or the node a USE points at)."""
+    global pos
+    t = tok[pos]
+    if t == "USE":
+        pos += 2
+        return defs[tok[pos - 1]]
+    name = None
+    if t == "DEF":
+        name = tok[pos + 1]
+        pos += 2
+    ntype = tok[pos]
+    assert tok[pos + 1] == "{", (ntype, tok[pos + 1])
+    pos += 2
+    node = {"type": ntype, "f": {}}
+    if name:
+        defs[name] = node
+    while tok[pos] != "}":
+        field = tok[pos]
+        pos += 1
+        node["f"][field] = parse_value()
+    pos += 1
+    return node
+
+
+def parse_value():
+    global pos
+    t = tok[pos]
+    if t == "[":
+        pos += 1
+        out = []
+        while tok[pos] != "]":
+            if is_num(tok[pos]):
+                out.append(float(tok[pos]))
+                pos += 1
+            elif tok[pos] in ("TRUE", "FALSE") or tok[pos].startswith('"'):
+                out.append(tok[pos])
+                pos += 1
+            else:
+                out.append(parse_node())
+        pos += 1
+        return out
+    if t in ("DEF", "USE") or (pos + 1 < len(tok) and tok[pos + 1] == "{"):
+        return parse_node()
+    out = []
+    while is_num(tok[pos]) or tok[pos] in ("TRUE", "FALSE") or tok[pos].startswith('"'):
+        out.append(float(tok[pos]) if is_num(tok[pos]) else tok[pos])
+        pos += 1
+    return out
+
+
+def mat_mul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def transform_matrix(f):
+    tx, ty, tz = f.get("translation", [0, 0, 0])
+    sx, sy, sz = f.get("scale", [1, 1, 1])
+    ax, ay, az, ang = f.get("rotation", [0, 0, 1, 0])
+    n = math.sqrt(ax * ax + ay * ay + az * az) or 1.0
+    ax, ay, az = ax / n, ay / n, az / n
+    c, s, v = math.cos(ang), math.sin(ang), 1 - math.cos(ang)
+    r = [[ax * ax * v + c, ax * ay * v - az * s, ax * az * v + ay * s],
+         [ay * ax * v + az * s, ay * ay * v + c, ay * az * v - ax * s],
+         [az * ax * v - ay * s, az * ay * v + ax * s, az * az * v + c]]
+    return [[r[0][0] * sx, r[0][1] * sy, r[0][2] * sz, tx],
+            [r[1][0] * sx, r[1][1] * sy, r[1][2] * sz, ty],
+            [r[2][0] * sx, r[2][1] * sy, r[2][2] * sz, tz],
+            [0, 0, 0, 1]]
+
+
+IDENT = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+by_colour = {}
+
+
+def walk(node, m):
+    t = node["type"]
+    f = node["f"]
+    if t in ("Transform", "Group"):
+        if t == "Transform":
+            m = mat_mul(m, transform_matrix(f))
+        for ch in f.get("children", []):
+            if isinstance(ch, dict):
+                walk(ch, m)
+    elif t == "Shape":
+        geo = f.get("geometry")
+        if not isinstance(geo, dict) or geo["type"] != "IndexedFaceSet":
+            return
+        col = (0.6, 0.6, 0.6)
+        app = f.get("appearance")
+        if isinstance(app, dict):
+            mat = app["f"].get("material")
+            if isinstance(mat, dict):
+                if mat["f"].get("transparency", [0])[0] > 0.6:
+                    return
+                col = tuple(round(c, 3) for c in mat["f"].get("diffuseColor", col))
+        pts = geo["f"]["coord"]["f"]["point"]
+        P = []
+        for i in range(0, len(pts), 3):
+            x, y, z = pts[i], pts[i + 1], pts[i + 2]
+            P.append((m[0][0] * x + m[0][1] * y + m[0][2] * z + m[0][3],
+                      m[1][0] * x + m[1][1] * y + m[1][2] * z + m[1][3],
+                      m[2][0] * x + m[2][1] * y + m[2][2] * z + m[2][3]))
+        tris = by_colour.setdefault(col, [])
+        face = []
+        for v in geo["f"].get("coordIndex", []):
+            v = int(v)
+            if v < 0:
+                for k in range(1, len(face) - 1):
+                    tris.append((P[face[0]], P[face[k]], P[face[k + 1]]))
+                face = []
+            else:
+                face.append(v)
+
+
+roots = []
+while pos < len(tok):
+    roots.append(parse_node())
+for r in roots:
+    walk(r, IDENT)
+
+allp = [p for tris in by_colour.values() for t in tris for p in t]
+lo = [min(p[i] for p in allp) for i in range(3)]
+hi = [max(p[i] for p in allp) for i in range(3)]
+print("colours", len(by_colour), "triangles", sum(len(t) for t in by_colour.values()))
+print("bbox", ["%.2f..%.2f" % (lo[i], hi[i]) for i in range(3)])
+
+out = sys.argv[2]
+os.makedirs(out, exist_ok=True)
+lines = ["// generated by wrl2scad.py from KiCad's VRML export", "module board_model() {"]
+for n, (col, tris) in enumerate(sorted(by_colour.items(), key=lambda kv: -len(kv[1]))):
+    name = "b_%02d.stl" % n
+    with open(os.path.join(out, name), "wb") as fh:
+        fh.write(b"board part".ljust(80, b" "))
+        fh.write(struct.pack("<I", len(tris)))
+        for a, b, c in tris:
+            fh.write(struct.pack("<12fH", 0, 0, 0, *a, *b, *c, 0))
+    lines.append('  color([%g, %g, %g]) import("%s/%s");' % (col[0], col[1], col[2], os.path.basename(os.path.normpath(out)), name))
+lines.append("}")
+open(os.path.join(out, "board_model.scad"), "w").write("\n".join(lines) + "\n")

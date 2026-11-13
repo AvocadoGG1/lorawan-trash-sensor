@@ -1,0 +1,224 @@
+<title>RecyKOOL Fill Sensor Rev A</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one flow sheet. Three source tiles sit on a shared rail that feeds
+     the assembly, and the assembly leads across to the finished device. */
+  :root {
+    --paper: #ebe8e2;
+    --ink: #2a2926;
+    --muted: #6f6b63;
+    --rail: #a8a49b;
+    --card: #f8f6f1;
+    --card-line: #dedad1;
+    --board: #f0ead8;
+    --board-line: #d6cdb2;
+    --shadow: rgba(60, 50, 30, 0.16);
+    --glow: rgba(255, 255, 255, 0);
+    --lineart: none;
+    --code-type: #5a4fb3;
+    --code-const: #946000;
+    --code-fn: #1d6b58;
+    --code-num: #ad4330;
+    --code-note: #8b867c;
+    --tag-bg: #f1dfae;
+    --tag-fg: #5f4300;
+    --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+    --body: "Inter", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #1c1b19; --ink: #ebe8e1; --muted: #a39e94; --rail: #5f5c55;
+      --card: #262522; --card-line: #3b3934; --board: #f0ead8; --board-line: #d6cdb2;
+      --shadow: rgba(0, 0, 0, 0.5); --glow: rgba(255, 255, 255, 0.5); --lineart: invert(0.92);
+      --code-type: #aaa2ff; --code-const: #e3b25a; --code-fn: #6fd0b6; --code-num: #f08f79; --code-note: #918c82;
+      --tag-bg: #4b3b12; --tag-fg: #f3d78c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #1c1b19; --ink: #ebe8e1; --muted: #a39e94; --rail: #5f5c55;
+    --card: #262522; --card-line: #3b3934; --board: #f0ead8; --board-line: #d6cdb2;
+    --shadow: rgba(0, 0, 0, 0.5); --glow: rgba(255, 255, 255, 0.5); --lineart: invert(0.92);
+    --code-type: #aaa2ff; --code-const: #e3b25a; --code-fn: #6fd0b6; --code-num: #f08f79; --code-note: #918c82;
+    --tag-bg: #4b3b12; --tag-fg: #f3d78c;
+    color-scheme: dark;
+  }
+
+  body { background: var(--paper); color: var(--ink); font-family: var(--body); }
+  .sheet {
+    max-width: 1180px; margin: 0 auto;
+    padding-block: 40px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; gap: 40px;
+  }
+
+  .intro { display: flex; flex-direction: column; gap: 12px; max-width: 66ch; }
+  .tag {
+    align-self: flex-start; background: var(--tag-bg); color: var(--tag-fg);
+    font: 500 12px/1 var(--mono); letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 7px 10px; border-radius: 4px;
+  }
+  h1 { margin: 0; font: 600 clamp(28px, 4.2vw, 42px)/1.08 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { margin: 0; font-size: 16px; line-height: 1.55; color: var(--muted); }
+
+  .flow { display: flex; flex-direction: column; }
+  .sources, .rail { display: grid; grid-template-columns: 1fr 1.1fr 1.7fr; column-gap: 32px; }
+  .tile { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .art { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  figcaption { display: flex; flex-direction: column; gap: 5px; text-align: center; }
+  figcaption b { font: 500 18px/1.2 var(--display); }
+  figcaption span { font: 400 12px/1.45 var(--mono); color: var(--muted); min-height: 2.9em; }
+
+  .lineart { filter: var(--lineart); max-height: 340px; width: auto; max-width: 100%; }
+  .pcb {
+    width: 100%; background: var(--board); border: 1px solid var(--board-line);
+    border-radius: 10px; padding: 14px; box-shadow: 0 12px 26px var(--shadow);
+  }
+  .pcb img { display: block; width: 100%; height: auto; }
+  .code {
+    width: 100%; margin: 0; background: var(--card); border: 1px solid var(--card-line);
+    border-radius: 10px; padding: 16px; box-shadow: 0 12px 26px var(--shadow);
+    font: 400 11px/1.65 var(--mono); text-align: left; overflow-x: auto; tab-size: 2;
+  }
+  .code .file { display: block; margin-bottom: 10px; font-size: 10.5px; color: var(--muted); }
+  .code .t { color: var(--code-type); }
+  .code .c { color: var(--code-const); }
+  .code .f { color: var(--code-fn); }
+  .code .n { color: var(--code-num); }
+  .code .m { color: var(--code-note); }
+
+  /* rail: a dot under each source, joined by one line */
+  .rail { height: 36px; margin-top: 4px; }
+  .rail i { position: relative; }
+  .rail i::before {
+    content: ""; position: absolute; left: 50%; top: 0; width: 9px; height: 9px;
+    margin-left: -4.5px; border-radius: 50%; background: var(--rail);
+  }
+  .rail i::after { content: ""; position: absolute; top: 4px; height: 1px; background: var(--rail); }
+  .rail i:nth-child(1)::after { left: 50%; right: -32px; }
+  .rail i:nth-child(2)::after { left: 0; right: -32px; }
+  .rail i:nth-child(3)::after { left: 0; right: 50%; }
+
+  .build { display: grid; grid-template-columns: 0.9fr 96px 1.1fr; align-items: center; }
+  .assembly { position: relative; padding-top: 20px; }
+  .assembly::before {           /* stem from the rail down to the assembly */
+    content: ""; position: absolute; left: 50%; top: -32px; width: 1px; height: 44px; background: var(--rail);
+  }
+  .assembly::after {
+    content: ""; position: absolute; left: 50%; top: 8px; width: 9px; height: 9px;
+    margin-left: -4.5px; border-radius: 50%; background: var(--rail);
+  }
+  .finished { padding-top: 20px; }
+  .render {
+    max-height: 620px; width: auto; max-width: 100%;
+    filter: drop-shadow(0 0 0.7px var(--glow)) drop-shadow(0 20px 22px var(--shadow));
+  }
+  .link { position: relative; height: 1px; margin-inline: 12px; background: var(--rail); }
+  .link::before, .link::after {
+    content: ""; position: absolute; top: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--rail);
+  }
+  .link::before { left: -4px; }
+  .link::after { right: -4px; }
+
+  .film { align-items: center; }
+  .film video {
+    display: block; width: min(100%, 560px); height: auto;
+    border-radius: 10px; border: 1px solid var(--card-line); box-shadow: 0 12px 26px var(--shadow);
+  }
+  .film figcaption span { min-height: 0; }
+
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; border-top: 1px solid var(--rail); padding-top: 24px; }
+  .notes section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .notes h2 { margin: 0; font: 500 12px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .notes p { margin: 0; font-size: 14px; line-height: 1.55; }
+
+  @media (max-width: 820px) {
+    .sources, .build, .notes { grid-template-columns: 1fr; row-gap: 36px; }
+    .rail, .link, .assembly::before, .assembly::after { display: none; }
+    .build { margin-top: 36px; }
+    .assembly, .finished { padding-top: 0; }
+    figcaption span { min-height: 0; }
+    .lineart { max-height: 300px; }
+    .render { max-height: 520px; }
+  }
+</style>
+
+<main class="sheet">
+  <header class="intro">
+    <span class="tag">Rev A · nothing built yet</span>
+    <h1>RecyKOOL fill sensor</h1>
+    <p class="lede">A LoRaWAN sensor that hangs from a pole above the bins and measures how full they are. Every picture here is drawn from the files on the board-rev-a branch.</p>
+  </header>
+
+  <section class="flow" aria-label="From design files to the finished device">
+    <div class="sources">
+      <figure class="tile">
+        <div class="art"><img class="lineart" src="img/case.png" width="888" height="921" alt="Line drawing of the three printed parts: the pole mount with its shade plate on top, the lid with four mount bosses, and the box with the probe clamp on its end wall."></div>
+        <figcaption><b>Case, drawn in OpenSCAD</b><span>box 100 × 88 × 27 mm · gasket lid · pole or wall mount</span></figcaption>
+      </figure>
+      <figure class="tile">
+        <div class="art"><div class="pcb"><img src="img/layout.svg" width="660" height="400" alt="Copper traces of the two-layer board: top layer in red, bottom layer in blue, with the radio module in the middle and the screw terminal on the right edge."></div></div>
+        <figcaption><b>Board layout</b><span>66 × 40 mm · 2 layers · 64 parts · ground pours hidden</span></figcaption>
+      </figure>
+      <figure class="tile">
+        <div class="art">
+<pre class="code"><span class="file">firmware/TrashSensorRAK3172/TrashSensorRAK3172.ino</span><span class="t">uint16_t</span> dist = <span class="n">0</span>;
+<span class="t">float</span> tempC = <span class="c">SENSOR_ASSUMED_TEMP_C</span>;
+<span class="t">bool</span> tempOk = <span class="f">measure</span>(dist, tempC);
+
+<span class="t">uint16_t</span> batt = <span class="f">readBatteryMv</span>();
+<span class="t">uint8_t</span> fill = <span class="f">fillPercent</span>(dist);
+
+<span class="t">uint8_t</span> flags = <span class="n">0</span>;
+<span class="t">if</span> (batt &lt; <span class="c">LOW_BATT_MV</span>) flags |= <span class="c">FLAG_LOW_BATT</span>;
+<span class="t">if</span> (dist == <span class="n">0</span>)          flags |= <span class="c">FLAG_NO_ECHO</span>;
+<span class="t">if</span> (tempOk)             flags |= <span class="c">FLAG_TEMP_OK</span>;
+<span class="t">if</span> (<span class="f">externalPower</span>())    flags |= <span class="c">FLAG_EXT_POWER</span>;
+<span class="t">if</span> (cfg.lidMm != <span class="n">0</span> &amp;&amp; dist != <span class="n">0</span> &amp;&amp;
+    <span class="f">abs</span>((<span class="t">int</span>)dist - (<span class="t">int</span>)cfg.lidMm) &lt;= <span class="c">LID_TOLERANCE_MM</span>) {
+  flags |= <span class="c">FLAG_LID_CLOSED</span>;  <span class="m">// looking at the lid, not at the trash</span>
+  fill = <span class="n">0xFF</span>;
+}</pre>
+        </div>
+        <figcaption><b>Firmware</b><span>RAK3172 · US915 · 8-byte uplink every 15 minutes</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="rail" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <div class="build">
+      <figure class="tile assembly">
+        <div class="art"><img class="render" src="img/exploded.png" width="625" height="994" alt="Exploded view from top to bottom: mount screws and the L-shaped mount, lid screws and the lid, the green circuit board with the blue battery pack beside it, the box with its cable gland, and below it the antenna and the ultrasonic probe."></div>
+        <figcaption><b>Assembly</b><span>mount · lid · board and 4400 mAh pack · box · antenna and probe</span></figcaption>
+      </figure>
+      <div class="link" aria-hidden="true"></div>
+      <figure class="tile finished">
+        <div class="art"><img class="render" src="img/finished.png" width="656" height="872" alt="The finished sensor clamped to a pole, seen from slightly below: the box hangs under its shade plate, the antenna points down from the floor, and the probe sits in its clamp on the end wall with its cable looping into the gland."></div>
+        <figcaption><b>Finished device</b><span>on a 76 mm pole, seen from below</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <figure class="tile film">
+    <video id="assembly-film" src="img/assembly.mp4" width="1080" height="1080" autoplay muted loop playsinline controls aria-label="Animation: the board and battery drop into the box, the antenna and probe go on, the lid and mount follow, and the unit ends up clamped to a pole."></video>
+    <figcaption><b>Assembly, animated</b><span>11 seconds · the parts stack, then the unit goes onto its pole</span></figcaption>
+  </figure>
+
+  <footer class="notes">
+    <section>
+      <h2>Drawn from the files</h2>
+      <p>The trace plot is the board's two copper layers from KiCad. The green board in the assembly is KiCad's 3D model of the routed board. The case, lid and mount are the meshes exported for printing. The code is the start of the firmware's measurement cycle.</p>
+    </section>
+    <section>
+      <h2>Assumed for the pictures</h2>
+      <p>The probe's shape: its body is taken as 22 mm across, because its dimensions are not published as numbers. The pole, the hose clamps and the battery pack are simple stand-ins. The case is shown in a light print colour.</p>
+    </section>
+    <section>
+      <h2>Where it stands</h2>
+      <p>The board has not been ordered, the case has not been printed and the firmware has not run on hardware. These are renders of the design, not photos, and the wiring inside the box is not drawn.</p>
+    </section>
+  </footer>
+</main>
