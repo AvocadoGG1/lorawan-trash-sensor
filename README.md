@@ -6,7 +6,7 @@ The waste hauler does not allow anything inside or attached to its containers (2
 
 ![The rev A sensor: case drawing, board layout and firmware feed an exploded assembly, which becomes the finished device on its pole](docs/overview/overview.png)
 
-The picture is drawn from the design files; it is not a photo. The probe's shape, the pole, the hose clamps and the battery pack are stand-ins. [docs/overview/assembly.mp4](docs/overview/assembly.mp4) is a short animation of the parts coming together.
+The picture is drawn from the design files; it is not a photo. The probe's shape, the pole, the hose clamps and the battery pack are stand-ins. [docs/overview/assembly.mp4](docs/overview/assembly.mp4) is a short animation of the parts coming together, and [docs/overview/promo.mp4](docs/overview/promo.mp4) is a 22-second promo-style video.
 
 This repository holds two generations:
 
@@ -40,7 +40,7 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 | `firmware/TrashSensorRAK3172/` | Firmware source (RAK RUI3 Arduino core). |
 | `firmware/bin/` | The compiled firmware, `.bin` and `.hex`. |
 | `enclosure/v3/` | Enclosure source, STL and 3MF files, pictures. |
-| `docs/overview/` | The overview picture above, its four parts as separate files, and the assembly animation (MP4 and GIF). |
+| `docs/overview/` | The overview picture above, its four parts as separate files, the assembly animation (MP4 and GIF) and the promo video. `src/` holds the files that made them. |
 
 **The board was placed and routed by a script and no person has reviewed it.** Have someone who has built boards look over the schematic PDF and the layout, and order a small prototype batch before anything larger. 15 reference designators had no room on the silkscreen and appear on the fabrication layer only.
 

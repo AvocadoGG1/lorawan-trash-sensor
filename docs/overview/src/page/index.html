@@ -129,6 +129,7 @@
     border-radius: 10px; border: 1px solid var(--card-line); box-shadow: 0 12px 26px var(--shadow);
   }
   .film figcaption span { min-height: 0; }
+  .film.wide video { width: min(100%, 960px); }
 
   .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; border-top: 1px solid var(--rail); padding-top: 24px; }
   .notes section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -201,6 +202,11 @@
       </figure>
     </div>
   </section>
+
+  <figure class="tile film wide">
+    <video id="promo-film" src="img/promo.mp4" width="1920" height="1080" muted loop playsinline controls aria-label="Promo video: the title, the parts separating with a feature list, the circuit board, the sensor on a pole above a bin while a fill-level readout rises from 30 to 85 percent, and an end card."></video>
+    <figcaption><b>Promo video</b><span>22 seconds · design preview, nothing built or tested yet</span></figcaption>
+  </figure>
 
   <figure class="tile film">
     <video id="assembly-film" src="img/assembly.mp4" width="1080" height="1080" autoplay muted loop playsinline controls aria-label="Animation: the board and battery drop into the box, the antenna and probe go on, the lid and mount follow, and the unit ends up clamped to a pole."></video>

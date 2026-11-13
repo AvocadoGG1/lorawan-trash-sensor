@@ -8,3 +8,7 @@ nozones.kicad_pcb
 *_raw.png
 smoke_*.png
 page/img/
+promo_out/
+promo_check*.png
+promo_sheet.png
+promo_final_sheet.png
