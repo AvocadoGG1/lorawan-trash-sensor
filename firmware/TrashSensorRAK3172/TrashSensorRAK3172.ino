@@ -37,6 +37,8 @@
  *   port 6  distance at which the bin counts as 100 % full, mm
  */
 
+#include "measurement.h"
+
 // ------------------------------------------------------------ LoRaWAN ----
 // MSB first, exactly as the network console shows them. All zero = keep
 // the keys already stored in the module.
@@ -69,13 +71,10 @@
 #define EMPTY_DEPTH_MM       900      // sensor to the bottom of the empty bin
 #define FULL_DEPTH_MM        100      // sensor to the trash when the bin is full
 #define LID_DISTANCE_MM      0        // sensor to the closed lid, 0 = lid check off
-#define LID_TOLERANCE_MM     40       // a reading this close to the lid distance means "lid closed"
 
 #define N_SAMPLES            5        // frames per measurement (median is used)
 #define SENSOR_WARMUP_MS     300      // rail on -> first read
 #define SENSOR_TIMEOUT_MS    2500     // give up waiting for frames after this
-#define SENSOR_MIN_MM        30       // A02YYUW blind zone
-#define SENSOR_MAX_MM        4500
 
 // The A02YYUW converts echo time to distance itself. This firmware assumes
 // it does so with the speed of sound at SENSOR_ASSUMED_TEMP_C and rescales
@@ -152,20 +151,12 @@ static bool readTemperature(float &tempC)
 // 'want' valid readings and returns how many it got.
 static uint8_t readFrames(uint16_t *out, uint8_t want)
 {
-  uint8_t n = 0, idx = 0, buf[4];
-  bool first = true;
+  uint8_t n = 0;
+  A02FrameParser parser;
   uint32_t t0 = millis();
   while (n < want && millis() - t0 < SENSOR_TIMEOUT_MS) {
     if (!Serial1.available()) { delay(2); continue; }
-    uint8_t b = Serial1.read();
-    if (idx == 0 && b != 0xFF) continue;       // wait for the header
-    buf[idx++] = b;
-    if (idx < 4) continue;
-    idx = 0;
-    if (((buf[0] + buf[1] + buf[2]) & 0xFF) != buf[3]) continue;
-    if (first) { first = false; continue; }    // drop the first frame after power-up
-    uint16_t mm = ((uint16_t)buf[1] << 8) | buf[2];
-    if (mm >= SENSOR_MIN_MM && mm <= SENSOR_MAX_MM) out[n++] = mm;
+    if (parser.push(Serial1.read(), out[n])) n++;
   }
   return n;
 }
@@ -211,14 +202,6 @@ static bool measure(uint16_t &distMm, float &tempC)
 #endif
   distMm = (uint16_t)(mm + 0.5f);
   return tempOk;
-}
-
-static uint8_t fillPercent(uint16_t distMm)
-{
-  if (distMm == 0) return 0xFF;                // unknown
-  if (distMm >= cfg.emptyMm) return 0;
-  if (distMm <= cfg.fullMm) return 100;
-  return (uint8_t)(100UL * (cfg.emptyMm - distMm) / (cfg.emptyMm - cfg.fullMm));
 }
 
 // Battery voltage in mV: VBAT_SENSE is battery / 2 (1M + 1M, 100 nF).
@@ -269,17 +252,16 @@ static void cycle(void *)
   bool tempOk = measure(dist, tempC);
 
   uint16_t batt = readBatteryMv();
-  uint8_t fill = fillPercent(dist);
+  uint8_t fill = fillPercent(dist, cfg.emptyMm, cfg.fullMm);
 
   uint8_t flags = 0;
   if (batt < LOW_BATT_MV) flags |= FLAG_LOW_BATT;
   if (dist == 0)          flags |= FLAG_NO_ECHO;
   if (tempOk)             flags |= FLAG_TEMP_OK;
   if (externalPower())    flags |= FLAG_EXT_POWER;
-  if (cfg.lidMm != 0 && dist != 0 &&
-      abs((int)dist - (int)cfg.lidMm) <= LID_TOLERANCE_MM) {
+  if (isLidClosed(dist, cfg.lidMm)) {
     flags |= FLAG_LID_CLOSED;                  // looking at the lid, not at the trash
-    fill = 0xFF;
+    fill = UNKNOWN_FILL;
   }
 
   int16_t t10 = (int16_t)(tempC * 10.0f);
@@ -302,7 +284,7 @@ static void cycle(void *)
   uint32_t minutes = cfg.intervalMin;
   if (flags & FLAG_LOW_BATT)
     minutes = LOWBAT_INTERVAL_MIN;
-  else if (fill != 0xFF && fill >= NEARLY_FULL_PCT)
+  else if (fill != UNKNOWN_FILL && fill >= NEARLY_FULL_PCT)
     minutes = FULL_INTERVAL_MIN;
   armTimer(minutes * 60UL * 1000UL);
 }
