@@ -1,0 +1,37 @@
+name: Sensor CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install matplotlib
+      - run: node tests/decoder.test.js
+      - run: |
+          g++ -std=c++11 -Wall -Wextra -Werror tests/measurement_test.cpp -o "$RUNNER_TEMP/measurement_test"
+          "$RUNNER_TEMP/measurement_test"
+      - run: python -m unittest discover -s tests
+
+  rev-a-firmware:
+    runs-on: ubuntu-latest
+    env:
+      RAK_INDEX: https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_com_rui_index.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.3.1'
+      - run: arduino-cli core update-index --additional-urls "$RAK_INDEX"
+      - run: arduino-cli core install rak_rui:stm32@4.3.0 --additional-urls "$RAK_INDEX"
+      - run: arduino-cli compile --fqbn rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172

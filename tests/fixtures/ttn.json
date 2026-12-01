@@ -1,0 +1,9 @@
+{
+  "end_device_ids": {"device_id": "pilot-01", "dev_eui": "0102030405060708"},
+  "received_at": "2026-11-27T12:00:00.000Z",
+  "uplink_message": {
+    "f_port": 2,
+    "decoded_payload": {"distance_mm": 500, "fill_percent": 50, "battery_v": 3.7, "temperature_c": -12.5},
+    "rx_metadata": [{"rssi": -95}, {"rssi": -82}]
+  }
+}

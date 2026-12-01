@@ -1,0 +1,9 @@
+{
+  "type": "uplink",
+  "name": "pilot-01",
+  "dev_eui": "0102030405060708",
+  "reported_at": 1795780800000,
+  "port": 2,
+  "decoded": {"status": "success", "payload": {"distance_mm": 500, "fill_percent": 50, "battery_v": 3.7, "temperature_c": -12.5}},
+  "hotspots": [{"rssi": -82}]
+}

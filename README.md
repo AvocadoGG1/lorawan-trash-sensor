@@ -46,6 +46,8 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 
 The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every part, and the bought items that are not soldered (battery, probe, antenna, cable gland, programming cable).
 
+See the [Rev A pilot review](docs/pilot-review.md) for the enclosure fit findings, fabrication blockers, gateway survey, and acceptance checklists.
+
 ### Cost
 
 Roughly $95 in parts per sensor, at single-unit prices before shipping and tax. Five prices were looked up; the rest are estimates.
@@ -80,8 +82,8 @@ Screw terminal J4, from the top of the board:
 - The wire colours are from memory and are printed on the silkscreen. Check them against the probe's own documentation before powering it.
 - Cut the plug off the probe cable. A plug will not pass through the PG7 gland.
 - The solar panel must be a "6 V" type with an open-circuit voltage of 9 V or less.
-- Battery connector J3: pin 1 is minus and pin 2 is plus. JST-PH polarity is not standardised, so check the pack with a multimeter. A reversed plug does no damage, but the board will not run.
-- Charging stops below about 0 C and above about 50 C. In summer the box may be too hot to charge during the day.
+- Battery connector J3: pin 1 is minus and pin 2 is plus. Check the keyed pack with a multimeter before connecting it. The reverse-polarity behavior with USB or solar connected is a fabrication blocker.
+- The charger uses an on-board thermistor. Verify that the thermistor tracks the cells and that charging stops at the pack's specified temperature limits before use.
 
 ### Flashing
 
@@ -138,13 +140,25 @@ The sensor measures from above, so it needs three distances. Send them as downli
 - The A02YYUW converts echo time to distance itself. The firmware assumes it does so for 20 C and rescales to the measured temperature. That assumption is not confirmed; set `TEMP_CORRECTION` to 0 in the sketch to send the raw distance.
 - The temperature comes from the board inside the box, which in direct sun is warmer than the air.
 
+Generate hex and base64 from the measured settings with the [offline downlink utility](server/downlink.py). The commands below reproduce the payload table.
+
+```bash
+python server/downlink.py interval 15
+python server/downlink.py empty 900 --full 800
+python server/downlink.py lid 1100
+python server/downlink.py full 800 --empty 900
+python server/downlink.py lid off
+```
+
+The optional `--empty` and `--full` values check that the full distance is shorter than the empty distance. Supply the other value currently on the node when preparing each command, because the firmware validates updates against its saved settings. Send each payload on its displayed port and verify the resulting readings.
+
 ### Not yet verified
 
 Confirm these before ordering parts or relying on them:
 
 - **Nothing has run on hardware.** The firmware compiles, and its frame parser and fill calculation pass a test on a PC. Joining, sleeping, the sensor rail, the battery reading and the downlinks are untested.
 - **A02YYUW wire colours** are from memory. The frame format (0xFF, high byte, low byte, checksum; millimetres; 9600 baud) matches DFRobot's wiki.
-- **A02YYUW probe size.** The enclosure's clamp assumes a 22 mm body. Measure the probe and set `probe_d`.
+- **A02YYUW probe mount.** V3 assumes a 22 mm cylindrical body. The specified DFRobot SEN0311 has a rectangular housing with mounting ears. Confirm the part in hand and fit a compatible bracket before printing deployment cases. See the [fit review](docs/pilot-review.md#1-enclosure-v3).
 - **Battery plug polarity** (see Wiring).
 - **Part numbers.** These were looked up and exist as described: Phoenix 1984659, Amphenol 132291-12 (ships with a nut and lock washer), Linx ANT-916-CW-HWR-SMA (the tilt-and-swivel version), GCT USB4125-GF-A, Diodes DMG2305UX-7, Murata NCP18XH103F03RB, Lite-On LTST-C191KFKT, Littelfuse SP0502BAHTG, Wurth 61300611121, Samsung CL21A226MPQNNNE. The RAK3172 was checked on DigiKey on 2026-11-09. The remaining passives, the green LED, the other two pin headers, the buttons, the diodes, the JST connectors and the TI and Microchip parts were not looked up one by one.
 - **The Murata thermistor** is marked "not recommended for new designs" by some distributors. It is still stocked; any 10 k NTC with a B value near 3380 in 0603 replaces it.
@@ -305,7 +319,7 @@ The box hangs with its floor facing the bins. Other views: [from below](enclosur
 
 - **Box:** about 100 × 88 × 27 mm (112 × 100 mm across the screw lobes, 143 mm long with the probe clamp). Inside are four 5 mm standoffs for the board, a wiring bay beside the screw terminal, and a bay for the battery pack.
 - **Antenna:** the board's SMA connector passes down through the floor. An O-ring and the connector's own nut seal it from outside, and the nut also clamps that corner of the board.
-- **Probe:** a PG7 gland in the end wall takes the cable. A split clamp on the same wall holds the probe pointing down, about 104 mm from the antenna.
+- **Probe:** a PG7 gland in the end wall takes the cable. The modeled split clamp holds a cylindrical probe 104 mm from the antenna. Fit a two-ear bracket for the listed DFRobot SEN0311 before deployment.
 - **Lid:** screw-down with a gasket groove, and four blind M3 bosses for the mount.
 - **Mounts:** `mount_pole` has a V saddle and slots for two hose clamps; it fits round and square poles. `mount_wall` has four screw holes. Both are L-shaped, so the box stays level, and their top plate shades the box and the probe.
 - **USB-C** is inside; charge with the lid off. `usb_port = true` adds an opening in line with the socket, which then needs a plug.
@@ -325,7 +339,7 @@ Assembly:
 2. Lower the board into the box so the SMA connector goes through the floor, and fix it with the four M3×6 screws.
 3. From outside, put the O-ring, the washer, the lock washer and the nut on the SMA connector. Tighten until snug.
 4. Fit the gland. Feed the probe cable through it and wire it to J4 (see Wiring).
-5. Push the probe into the clamp, facing down, and tighten the clamp screw.
+5. Fit the probe facing down in its validated bracket. For a cylindrical alternate, verify fit in the clamp before tightening its screw.
 6. Check the battery polarity, plug it into J3 and lay it in its bay with the desiccant.
 7. Screw the lid on.
 8. Fix the mount to the pole or wall first. Then hang the box under it with the four M3×10 screws, and screw the antenna on from below.
@@ -378,10 +392,39 @@ These steps are for The Things Indoor Gateway. You may not need your own gateway
 6. Open the device's **Live data** tab. You should see a join, then an 8-byte uplink on port 2 with the decoded fill level.
 ## Seeing the data — `server/ttn_listener.py`
 
+Use Python 3.12 or later. Load [the uplink formatter](firmware/ttn_decoder.js) in the LNS and run the listener by source. MQTT connections require Paho 2.
+
 ```bash
-pip install paho-mqtt
+python -m pip install 'paho-mqtt>=2'
 ```
 
-Then set `TTN_APP_ID`, `TTN_API_KEY` and `TTN_REGION`, and run `python server/ttn_listener.py`.
+- **TTN** defaults to TLS on port 8883. Set `TTN_APP_ID`, `TTN_API_KEY` and optionally `TTN_REGION` (default `nam1`), then run `python server/ttn_listener.py`.
+- **ChirpStack v4**, including a Helium-connected ChirpStack LNS, uses `python server/ttn_listener.py --source chirpstack`. Set `MQTT_HOST` and `MQTT_TOPIC` to `application/<application-id>/device/+/event/up` for your application and broker. [ChirpStack MQTT](https://www.chirpstack.io/docs/chirpstack/integrations/mqtt.html) · [Helium ChirpStack configuration](https://docs.helium.com/iot/run-an-lns/configure-chirpstack/)
+- **Helium Router-format LNS** uses `python server/ttn_listener.py --source helium`. Configure the LNS MQTT integration to send decoded uplink JSON to your broker and set `MQTT_HOST` and `MQTT_TOPIC` to match. Confirm the chosen provider's schema during the site test. [Router event format](https://github.com/helium/router#data-payload-example-sent-to-integrations)
 
-The listener connects to The Things Network's MQTT server. TTN has no coverage at the apartment site, and the network for the rev A sensors (Helium or our own gateway) is not decided. `firmware/ttn_decoder.js` works unchanged in the Helium console and in ChirpStack; the listener's host and topic would need changing for either.
+For any MQTT source, `MQTT_USER` and `MQTT_PASSWORD` set credentials, `MQTT_PORT` overrides the port, and `MQTT_TLS=0` disables TLS for a local plaintext test broker (port 1883 by default). Keep broker credentials in the environment. With multiple gateway reports, the displayed RSSI is the strongest.
+
+Replay this example without a broker or an MQTT dependency.
+
+```bash
+python server/ttn_listener.py --source chirpstack --replay tests/fixtures/chirpstack.json
+```
+
+Add `--db pilot.db` to live or replay mode to store readings and print alerts on threshold crossings, low battery and overdue reports. Defaults are 80% and 150 minutes, configurable with `--full-threshold` and `--missing-minutes`. The missed-report check starts after each device's first uplink. Alert state persists in SQLite. Replay uses saved event timestamps, with an optional `--as-of` time for evaluating overdue sensors. Pilot scope is local terminal alerts, with external delivery awaiting the owner's channel choice.
+
+```bash
+python -m pip install matplotlib
+python server/ttn_listener.py --db pilot.db --plot pilot.png
+```
+
+## Contributor checks
+
+GitHub Actions runs these host checks and builds the Rev A sketch. Run the host checks from the repository root with Node, Python and a C++ compiler.
+
+```bash
+node tests/decoder.test.js
+g++ -std=c++11 -Wall -Wextra -Werror tests/measurement_test.cpp -o measurement_test
+./measurement_test
+python -m pip install matplotlib
+python -m unittest discover -s tests
+```
