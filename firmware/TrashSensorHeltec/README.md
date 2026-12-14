@@ -34,6 +34,17 @@ Leave the M1 and M2 pads on the back of the sensor empty. Empty pads select Trig
 
 If the sensor never gives a reading, it may be an original 5 V-only HC-SR04. Running one on 3.3 V does it no harm, but it won't measure. It then needs a 5 V boost board on VCC and a 1 kΩ / 2 kΩ divider on Echo.
 
+## In the printed case
+
+The kit fits the same v3 case as Rev A (`enclosure/v3`). The box, lid and pole mount print unchanged:
+
+- **AB02S:** lies screen-up on a foam pad in front of the Rev A standoffs, standing clear of them.
+- **2000 mAh LiPo:** goes where the Rev A battery pack goes.
+- **Antenna:** the stub antenna's SMA bulkhead passes through the SMA hole in the floor, and its u.FL lead plugs into the AB02S.
+- **HC-SR04:** sits outside, face down, in **`enclosure/v3/hcsr04_holder.scad`** (STL alongside). That's the only new part: its stem slides into the 22 mm probe clamp. A 4-core cable runs from the sensor's pins through the PG7 gland. Measure your HC-SR04 and set the four sensor values at the top of the file before printing.
+
+The renders are on [the kit sheet](../../docs/kit/kit-prototype.png).
+
 ## Before flashing
 
 1. **Charge the battery** over the board's USB port.

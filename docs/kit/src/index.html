@@ -30,6 +30,9 @@
   .row { display: grid; column-gap: 32px; align-items: stretch; }
   .top { grid-template-columns: 1fr 1.15fr 1.25fr; }
   .kit { grid-template-columns: repeat(5, 1fr); }
+  .build { grid-template-columns: 1.05fr 0.95fr 0.9fr; align-items: end; }
+  .render { display: block; width: auto; max-width: 100%; max-height: 600px; height: auto;
+            filter: drop-shadow(0 20px 22px var(--shadow)); }
   .tile { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   .art { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
   figcaption { display: flex; flex-direction: column; gap: 5px; text-align: center; }
@@ -144,6 +147,24 @@
   </div>
 
   <div class="rail"></div>
+  <p class="label">In the same 3D-printed case as Rev A</p>
+
+  <div class="row build">
+    <figure class="tile">
+      <div class="art"><img class="render" src="../renders/inside.png" alt="The AB02S and the 2000 mAh battery inside the v3 box, lid off"></div>
+      <figcaption><b>Inside the box</b><span>AB02S on a foam pad · LiPo where the 4400 mAh pack went · 4 wires to the gland</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="render" src="../renders/exploded.png" alt="Exploded view: mount, lid, kit parts, box, antenna and the HC-SR04 in its holder"></div>
+      <figcaption><b>Assembly</b><span>mount · lid · AB02S and LiPo · box · stub antenna · HC-SR04 holder</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="render" src="../renders/finished.png" alt="The kit prototype in the v3 case on a pole, seen from below"></div>
+      <figcaption><b>Finished device</b><span>on a 76 mm pole, seen from below · HC-SR04 looks straight down</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="rail"></div>
   <p class="label">The rest of the kit</p>
 
   <div class="row kit">
@@ -171,12 +192,12 @@
 
   <footer class="notes">
     <section>
-      <h2>Photographed</h2>
-      <p>Every part on this sheet is a photo of the actual kit. The wiring is a diagram of the four connections in the firmware's README, and the code is the start of the firmware's measurement cycle.</p>
+      <h2>Photographed and drawn</h2>
+      <p>The photos are of the actual kit. The case, lid and mount in the renders are the same exported meshes as Rev A, unchanged. The one new part is <code>enclosure/v3/hcsr04_holder.scad</code>: it slides into the 22 mm probe clamp and holds the HC-SR04 face down. The stub antenna's SMA bulkhead uses the SMA hole in the floor.</p>
     </section>
     <section>
-      <h2>Read from the board</h2>
-      <p>The sensor is taken to be the RCWL-9610A version from the print on its back, which runs on 3.3 V. If it never gives a reading, it needs a 5 V boost board and a resistor divider on Echo.</p>
+      <h2>Assumed for the pictures</h2>
+      <p>Not measured yet: the AB02S is taken as 52 × 26 mm, the LiPo as 60 × 35 × 9 mm, and the HC-SR04 as 45 × 20 mm with 16 mm transducers 26 mm apart. Measure the sensor before printing the holder. The sensor is read as the 3.3 V RCWL-9610A version from the print on its back.</p>
     </section>
     <section>
       <h2>Where it stands</h2>
