@@ -1,0 +1,86 @@
+{
+  "scope": "Topology, nominal exported bounds and lid openings only; not physical fit, board alignment or self-intersection testing.",
+  "results": [
+    {
+      "file": "body_usb_c.stl",
+      "triangles": 3868,
+      "dimensions_mm": [
+        80.0,
+        86.0,
+        32.0
+      ],
+      "connected_components": 1,
+      "nonmanifold_edges": 0,
+      "orientation_errors": 0,
+      "degenerate_triangles": 0,
+      "signed_volume_mm3": 41873.379,
+      "passed": true
+    },
+    {
+      "file": "body_micro_usb.stl",
+      "triangles": 3868,
+      "dimensions_mm": [
+        80.0,
+        86.0,
+        32.0
+      ],
+      "connected_components": 1,
+      "nonmanifold_edges": 0,
+      "orientation_errors": 0,
+      "degenerate_triangles": 0,
+      "signed_volume_mm3": 41902.798,
+      "passed": true
+    },
+    {
+      "file": "lid.stl",
+      "triangles": 4060,
+      "dimensions_mm": [
+        80.0,
+        86.0,
+        5.4
+      ],
+      "connected_components": 1,
+      "nonmanifold_edges": 0,
+      "orientation_errors": 0,
+      "degenerate_triangles": 0,
+      "signed_volume_mm3": 16315.455,
+      "passed": true
+    }
+  ],
+  "lid_openings": {
+    "file": "lid.stl",
+    "method": "vertical ray casts through the exported mesh",
+    "window_center_mm": [
+      -2.6,
+      -18.0
+    ],
+    "window_size_mm": [
+      28.0,
+      16.0
+    ],
+    "pane_size_mm": [
+      33.0,
+      21.0,
+      2.0
+    ],
+    "button_slot_center_mm": [
+      -30.1,
+      -31.53
+    ],
+    "button_slot_size_mm": [
+      3.0,
+      5.5
+    ],
+    "checks": {
+      "window_open_through_full_lid": true,
+      "window_edges_at_expected_size": true,
+      "pane_ledge_continuous": true,
+      "nominal_pane_fits_pocket": true,
+      "pane_rim_surrounds_pocket": true,
+      "button_slot_open_through_full_lid": true,
+      "button_slot_edges_at_expected_size": true,
+      "plain_lid_still_solid": true
+    },
+    "passed": true
+  }
+}

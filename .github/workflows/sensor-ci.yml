@@ -5,6 +5,10 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 
+env:
+  # Board compilers are large; the 60s default aborts slow downloads.
+  ARDUINO_NETWORK_CONNECTION_TIMEOUT: 600s
+
 jobs:
   test:
     runs-on: ubuntu-latest
