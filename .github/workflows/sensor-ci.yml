@@ -21,6 +21,11 @@ jobs:
       - run: |
           g++ -std=c++11 -Wall -Wextra -Werror tests/measurement_test.cpp -o "$RUNNER_TEMP/measurement_test"
           "$RUNNER_TEMP/measurement_test"
+      - run: |
+          g++ -std=c++11 -Wall -Wextra -Werror tests/hcsr04_test.cpp -o "$RUNNER_TEMP/hcsr04_test"
+          "$RUNNER_TEMP/hcsr04_test"
+      - name: Rev A and Heltec firmware share one measurement.h
+        run: cmp firmware/TrashSensorRAK3172/measurement.h firmware/TrashSensorHeltec/measurement.h
       - run: python -m unittest discover -s tests
 
   rev-a-firmware:
@@ -35,3 +40,19 @@ jobs:
       - run: arduino-cli core update-index --additional-urls "$RAK_INDEX"
       - run: arduino-cli core install rak_rui:stm32@4.3.0 --additional-urls "$RAK_INDEX"
       - run: arduino-cli compile --fqbn rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
+
+  heltec-firmware:
+    runs-on: ubuntu-latest
+    env:
+      CUBECELL_INDEX: https://github.com/HelTecAutomation/CubeCell-Arduino/releases/download/V1.5.0/package_CubeCell_index.json
+    strategy:
+      matrix:
+        board: [CubeCell-BoardPlus, CubeCell-GPS, CubeCell-Board]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.3.1'
+      - run: arduino-cli core update-index --additional-urls "$CUBECELL_INDEX"
+      - run: arduino-cli core install CubeCell:CubeCell@1.5.0 --additional-urls "$CUBECELL_INDEX"
+      - run: arduino-cli compile --fqbn "CubeCell:CubeCell:${{ matrix.board }}:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1" firmware/TrashSensorHeltec

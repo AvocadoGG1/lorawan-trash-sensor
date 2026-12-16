@@ -13,7 +13,14 @@ This repository holds two generations:
 - **Rev A board (current).** A custom board around a RAKwireless RAK3172 module, in the v3 enclosure. It is described in the next section. **None of it has been built yet:** the board has not been ordered, the firmware has been compiled but never run on hardware, and the enclosure has not been printed.
 - **CubeCell prototype (earlier).** A rebuild of the original green sensor that sat under a bin lid. It is described from "What's in the original" onward.
 
-Both send the same 8-byte uplink, so one decoder and one listener serve both.
+The project now has two prototypes:
+
+- **Kit prototype.** Built from the kit our professor supplied: a Heltec CubeCell AB02S, an HC-SR04 ultrasonic sensor (the 3.3 V RCWL-9610A version) and a 2000 mAh battery. It reports over The Things Network through our own gateway on a nearby roof. Its firmware behaves like the custom board's (lid check, downlinks on ports 3–6 saved to flash). See [firmware/TrashSensorHeltec/README.md](firmware/TrashSensorHeltec/README.md). It compiles but has not run on hardware yet.
+- **Custom board (Rev A).** The RAK3172 board, case and firmware described below. Designed, not yet ordered.
+
+![The kit prototype: the AB02S, the HC-SR04 and the rest of the kit, how they are wired, and the firmware](docs/kit/kit-prototype.png)
+
+All of them send the same 8-byte uplink, so one decoder and one listener serve them all.
 
 ## Rev A board
 

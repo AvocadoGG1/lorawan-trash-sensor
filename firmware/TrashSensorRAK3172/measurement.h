@@ -2,15 +2,19 @@
 
 #include <stdint.h>
 
-constexpr uint16_t SENSOR_MIN_MM = 30;
-constexpr uint16_t SENSOR_MAX_MM = 4500;
-constexpr uint16_t LID_TOLERANCE_MM = 40;
-constexpr uint8_t UNKNOWN_FILL = 255;
+// Plain C++98 so the same file also builds on the CubeCell core
+// (firmware/TrashSensorHeltec keeps an identical copy).
+static const uint16_t SENSOR_MIN_MM = 30;
+static const uint16_t SENSOR_MAX_MM = 4500;
+static const uint16_t LID_TOLERANCE_MM = 40;
+static const uint8_t UNKNOWN_FILL = 255;
 
 // Feed bytes from a single measurement cycle. The first checksum-valid
 // frame is discarded after warmup, regardless of the distance it reports.
 class A02FrameParser {
  public:
+  A02FrameParser() : index(0), first(true) { frame[0] = frame[1] = frame[2] = frame[3] = 0; }
+
   bool push(uint8_t byte, uint16_t &distance)
   {
     if (index == 0 && byte != 0xFF) return false;
@@ -29,9 +33,9 @@ class A02FrameParser {
   }
 
  private:
-  uint8_t frame[4] = {};
-  uint8_t index = 0;
-  bool first = true;
+  uint8_t frame[4];
+  uint8_t index;
+  bool first;
 };
 
 inline bool isLidClosed(uint16_t distance, uint16_t lid)

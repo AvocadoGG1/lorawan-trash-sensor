@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecyKOOL Fill Sensor Kit Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Companion to docs/overview/src/page/index.html: same paper, type and code
+     colours. Three tiles (parts, wiring, firmware) feed one row of the rest
+     of the kit. */
+  :root {
+    --paper: #ebe8e2; --ink: #2a2926; --muted: #6f6b63; --rail: #a8a49b;
+    --card: #f8f6f1; --card-line: #dedad1; --shadow: rgba(60, 50, 30, 0.16);
+    --code-type: #5a4fb3; --code-const: #946000; --code-fn: #1d6b58; --code-num: #ad4330; --code-note: #8b867c;
+    --tag-bg: #cfe3d4; --tag-fg: #1f4a2c;
+    --w-pwr: #c2412d; --w-gnd: #2a2926; --w-trig: #2f6fb0; --w-echo: #1d8a5c;
+    --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+    --body: "Inter", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); }
+  .sheet { max-width: 1440px; margin: 0 auto; padding: 40px 40px 56px; display: flex; flex-direction: column; gap: 40px; }
+  .intro { display: flex; flex-direction: column; gap: 12px; max-width: 70ch; }
+  .tag { align-self: flex-start; background: var(--tag-bg); color: var(--tag-fg); font: 500 12px/1 var(--mono);
+         letter-spacing: 0.05em; text-transform: uppercase; padding: 7px 10px; border-radius: 4px; }
+  h1 { margin: 0; font: 600 42px/1.08 var(--display); letter-spacing: -0.01em; }
+  .lede { margin: 0; font-size: 16px; line-height: 1.55; color: var(--muted); }
+
+  .row { display: grid; column-gap: 32px; align-items: stretch; }
+  .top { grid-template-columns: 1fr 1.15fr 1.25fr; }
+  .kit { grid-template-columns: repeat(5, 1fr); }
+  .build { grid-template-columns: 1.05fr 0.95fr 0.9fr; align-items: end; }
+  .render { display: block; width: auto; max-width: 100%; max-height: 600px; height: auto;
+            filter: drop-shadow(0 20px 22px var(--shadow)); }
+  .tile { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .art { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  figcaption { display: flex; flex-direction: column; gap: 5px; text-align: center; }
+  figcaption b { font: 500 18px/1.2 var(--display); }
+  figcaption span { font: 400 12px/1.45 var(--mono); color: var(--muted); min-height: 2.9em; }
+  .kit figcaption b { font-size: 16px; }
+
+  .photo { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 12px 26px var(--shadow); }
+  .photo.crop { aspect-ratio: 4 / 3; object-fit: cover; }
+
+  .card { width: 100%; box-sizing: border-box; background: var(--card); border: 1px solid var(--card-line);
+          border-radius: 10px; padding: 16px; box-shadow: 0 12px 26px var(--shadow); }
+  .card svg { display: block; width: 100%; height: auto; }
+  .code { margin: 0; font: 400 11px/1.65 var(--mono); text-align: left; white-space: pre; overflow: hidden; }
+  .code .file { display: block; margin-bottom: 10px; font-size: 10.5px; color: var(--muted); }
+  .code .t { color: var(--code-type); } .code .c { color: var(--code-const); } .code .f { color: var(--code-fn); }
+  .code .n { color: var(--code-num); } .code .m { color: var(--code-note); }
+
+  .rail { height: 1px; background: var(--rail); position: relative; margin: 4px 0 0; }
+  .rail::before, .rail::after { content: ""; position: absolute; top: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--rail); }
+  .rail::before { left: -4px; } .rail::after { right: -4px; }
+  .label { font: 500 12px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 -16px; }
+
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; border-top: 1px solid var(--rail); padding-top: 24px; }
+  .notes section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .notes h2 { margin: 0; font: 500 12px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .notes p { margin: 0; font-size: 14px; line-height: 1.55; }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header class="intro">
+    <span class="tag">Kit prototype · parts on hand</span>
+    <h1>RecyKOOL fill sensor: kit prototype</h1>
+    <p class="lede">The same LoRaWAN fill sensor, built now from the kit our professor supplied while the custom board (Rev A) waits to be ordered. It sends the same 8-byte uplink, so one decoder serves both.</p>
+  </header>
+
+  <div class="row top">
+    <figure class="tile">
+      <div class="art">
+        <img class="photo" src="../photos/ab02s-front.jpg" alt="Heltec CubeCell HTCC-AB02S with its screen">
+        <img class="photo" src="../photos/hc-sr04-front.jpg" alt="HC-SR04 ultrasonic sensor, front">
+      </div>
+      <figcaption><b>Node and sensor</b><span>Heltec CubeCell AB02S · HC-SR04 (RCWL-9610A, 3.3 V)</span></figcaption>
+    </figure>
+
+    <figure class="tile">
+      <div class="art">
+        <div class="card">
+          <svg viewBox="0 0 520 330" font-family="IBM Plex Mono, Consolas, monospace" font-size="13">
+            <!-- AB02S -->
+            <rect x="20" y="40" width="200" height="250" rx="10" fill="#1d1d1b"/>
+            <rect x="48" y="70" width="110" height="62" rx="3" fill="#35352f"/>
+            <text x="120" y="275" fill="#ebe8e2" text-anchor="middle" font-size="14">HTCC-AB02S</text>
+            <text x="120" y="30" fill="#6f6b63" text-anchor="middle" font-size="12">node</text>
+            <g fill="#ebe8e2" font-size="13" text-anchor="end">
+              <text x="208" y="160">Vext</text><text x="208" y="190">GND</text>
+              <text x="208" y="220">GPIO2</text><text x="208" y="250">GPIO1</text>
+            </g>
+            <g fill="#c9a640"><circle cx="220" cy="156" r="5"/><circle cx="220" cy="186" r="5"/><circle cx="220" cy="216" r="5"/><circle cx="220" cy="246" r="5"/></g>
+            <!-- HC-SR04 -->
+            <rect x="330" y="110" width="170" height="170" rx="8" fill="#24508f"/>
+            <circle cx="375" cy="150" r="26" fill="#cfccc4"/><circle cx="375" cy="150" r="16" fill="#4a4944"/>
+            <circle cx="455" cy="150" r="26" fill="#cfccc4"/><circle cx="455" cy="150" r="16" fill="#4a4944"/>
+            <text x="415" y="100" fill="#6f6b63" text-anchor="middle" font-size="12">HC-SR04 · faces down</text>
+            <g fill="#ebe8e2" font-size="13">
+              <text x="345" y="200">VCC</text><text x="345" y="225">GND</text>
+              <text x="345" y="250">Trig</text><text x="345" y="275">Echo</text>
+            </g>
+            <g fill="#c9a640"><circle cx="330" cy="196" r="5"/><circle cx="330" cy="221" r="5"/><circle cx="330" cy="246" r="5"/><circle cx="330" cy="271" r="5"/></g>
+            <!-- wires -->
+            <g fill="none" stroke-width="3" stroke-linecap="round">
+              <path d="M225 156 H270 V196 H325" stroke="#c2412d"/>
+              <path d="M225 186 H262 V221 H325" stroke="#2a2926"/>
+              <path d="M225 216 H254 V246 H325" stroke="#2f6fb0"/>
+              <path d="M225 246 H246 V271 H325" stroke="#1d8a5c"/>
+            </g>
+            <!-- battery -->
+            <rect x="40" y="306" width="150" height="20" rx="4" fill="#e7c64b"/>
+            <text x="115" y="320" fill="#2a2926" text-anchor="middle" font-size="11">2000 mAh LiPo → JST</text>
+            <!-- antenna -->
+            <path d="M28 60 L8 60 L8 6" stroke="#2a2926" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <text x="18" y="14" fill="#6f6b63" font-size="12">LoRa antenna</text>
+          </svg>
+        </div>
+      </div>
+      <figcaption><b>Wiring</b><span>four wires · 3.3 V from Vext, off between readings · no boost, no resistors</span></figcaption>
+    </figure>
+
+    <figure class="tile">
+      <div class="art">
+        <pre class="card code"><span class="file">firmware/TrashSensorHeltec/TrashSensorHeltec.ino</span><span class="m">// HC-SR04 on 3.3 V: Trig GPIO2, Echo GPIO1</span>
+<span class="c">#define</span> PIN_TRIG GPIO2
+<span class="c">#define</span> PIN_ECHO GPIO1
+
+<span class="m">// US915 sub-band 2: channels 8-15 plus 65, TTN's US plan</span>
+<span class="t">uint16_t</span> userChannelsMask[<span class="n">6</span>] =
+    { <span class="n">0xFF00</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0x0002</span>, <span class="n">0</span> };
+
+<span class="f">sensorPower</span>(<span class="c">true</span>);            <span class="m">// Vext on</span>
+<span class="t">uint16_t</span> dist = <span class="f">readDistance</span>(valid);  <span class="m">// median of 5 pings</span>
+<span class="f">sensorPower</span>(<span class="c">false</span>);
+
+<span class="t">uint8_t</span> fill = <span class="f">fillPercent</span>(dist, cfg.emptyMm, cfg.fullMm);
+<span class="c">if</span> (<span class="f">isLidClosed</span>(dist, cfg.lidMm)) {
+  flags |= <span class="c">FLAG_LID_CLOSED</span>;  <span class="m">// looking at the lid, not the trash</span>
+  fill = <span class="c">UNKNOWN_FILL</span>;
+}</pre>
+      </div>
+      <figcaption><b>Firmware</b><span>CubeCell · TTN US915 FSB 2 · 8-byte uplink every 15 minutes · GPS kept off</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="rail"></div>
+  <p class="label">In the same 3D-printed case as Rev A</p>
+
+  <div class="row build">
+    <figure class="tile">
+      <div class="art"><img class="render" src="../renders/inside.png" alt="The AB02S and the 2000 mAh battery inside the v3 box, lid off"></div>
+      <figcaption><b>Inside the box</b><span>AB02S on a foam pad · LiPo where the 4400 mAh pack went · 4 wires to the gland</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="render" src="../renders/exploded.png" alt="Exploded view: mount, lid, kit parts, box, antenna and the HC-SR04 in its holder"></div>
+      <figcaption><b>Assembly</b><span>mount · lid · AB02S and LiPo · box · stub antenna · HC-SR04 holder</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="render" src="../renders/finished.png" alt="The kit prototype in the v3 case on a pole, seen from below"></div>
+      <figcaption><b>Finished device</b><span>on a 76 mm pole, seen from below · HC-SR04 looks straight down</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="rail"></div>
+  <p class="label">The rest of the kit</p>
+
+  <div class="row kit">
+    <figure class="tile">
+      <div class="art"><img class="photo crop" src="../photos/battery-2000mah.jpg" alt="MakerFocus 2000 mAh LiPo"></div>
+      <figcaption><b>2000 mAh battery</b><span>MakerFocus 3.7 V LiPo · the only power</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="photo crop" src="../photos/antennas.jpg" alt="LoRa antennas"></div>
+      <figcaption><b>Antennas</b><span>stub on an SMA bulkhead · flexible on u.FL</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="photo crop" src="../photos/hc-sr04-back.jpg" alt="HC-SR04 back with Echo/Tx/SDA and Trig/Rx/SCL printed"></div>
+      <figcaption><b>Sensor, back</b><span>Echo/Tx/SDA · Trig/Rx/SCL · M1/M2 empty = Trig/Echo mode</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="photo crop" src="../photos/ab01-boxed.jpg" alt="Heltec CubeCell HTCC-AB01, boxed"></div>
+      <figcaption><b>AB01, boxed</b><span>spare or second node · same firmware, no screen</span></figcaption>
+    </figure>
+    <figure class="tile">
+      <div class="art"><img class="photo crop" src="../photos/wifi-lora-32-v3.jpg" alt="Heltec WiFi LoRa 32 V3"></div>
+      <figcaption><b>WiFi LoRa 32 V3</b><span>range tester at the roof spot · one radio, so not a gateway</span></figcaption>
+    </figure>
+  </div>
+
+  <footer class="notes">
+    <section>
+      <h2>Photographed and drawn</h2>
+      <p>The photos are of the actual kit. The case, lid and mount in the renders are the same exported meshes as Rev A, unchanged. The one new part is <code>enclosure/v3/hcsr04_holder.scad</code>: it slides into the 22 mm probe clamp and holds the HC-SR04 face down. The stub antenna's SMA bulkhead uses the SMA hole in the floor.</p>
+    </section>
+    <section>
+      <h2>Assumed for the pictures</h2>
+      <p>Not measured yet: the AB02S is taken as 52 × 26 mm, the LiPo as 60 × 35 × 9 mm, and the HC-SR04 as 45 × 20 mm with 16 mm transducers 26 mm apart. Measure the sensor before printing the holder. The sensor is read as the 3.3 V RCWL-9610A version from the print on its back.</p>
+    </section>
+    <section>
+      <h2>Where it stands</h2>
+      <p>The firmware compiles and its measurement logic passes tests, but it has not run on the board. The gateway on the roof is not up yet. The test runs under shelter, because the HC-SR04 is not waterproof.</p>
+    </section>
+  </footer>
+</main>
+</body>
+</html>
