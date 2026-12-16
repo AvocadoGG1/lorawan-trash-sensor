@@ -1,0 +1,35 @@
+{
+  "scope": "Supplied original photographs; no electrical or physical measurements",
+  "files": [
+    {
+      "path": ".codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/9d6dce65-519e-41ef-9f66-6354c98bf97a/1-1158.jpg",
+      "bytes": 103367,
+      "sha256": "909a54c62a649bc8d257e7dc2dd7ac92ce6eb620a53711b54e11ba78ed6ba601"
+    },
+    {
+      "path": ".codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/bb597425-adbf-4cbb-8d59-b8d1e87738d3/1-1153.jpg",
+      "bytes": 124314,
+      "sha256": "67c643a002616701a7869d46a3a7beea290caeb7862a28e6fefc298959f1a688"
+    },
+    {
+      "path": ".codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/bb597425-adbf-4cbb-8d59-b8d1e87738d3/2-1154.jpg",
+      "bytes": 116753,
+      "sha256": "289d9e0def06066ff26e3dc53c25108a00b952d424efb1273d43766caad88e56"
+    },
+    {
+      "path": ".codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/bb597425-adbf-4cbb-8d59-b8d1e87738d3/3-1155.jpg",
+      "bytes": 131016,
+      "sha256": "9a7bac9fa6107f451180421cdbd5aecf92794028179e08c66001b5d4140ced02"
+    },
+    {
+      "path": ".codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/bb597425-adbf-4cbb-8d59-b8d1e87738d3/4-1156.jpg",
+      "bytes": 93472,
+      "sha256": "9c7487e573728b21964ae9f9645ac99775d1e8fb1f9101befe719353082c8ae4"
+    },
+    {
+      "path": ".codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/bb597425-adbf-4cbb-8d59-b8d1e87738d3/5-1159.jpg",
+      "bytes": 65761,
+      "sha256": "441360a9089e5bb1488922de6690930e9d51d5dc5c16d1a3012bae09cf4295c5"
+    }
+  ]
+}
