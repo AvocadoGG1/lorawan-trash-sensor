@@ -2,7 +2,7 @@
 
 Written 2026-11-11 so the work can continue on another machine. Everything described here is on the branch **`board-rev-a`**.
 
-**Updated 2026-11-12:** the four jobs under "What is left" were done on the second machine. That section is kept as the record of what was planned; the table below is the current state, and the README's "Rev A board" section is the user-facing description.
+**Updated 2026-11-12:** the four jobs under "What is left" were done on the second machine. That section is kept as the record of what was planned; the table below is the current state, and [docs/rev-a-board.md](docs/rev-a-board.md) is the user-facing description.
 
 ## Where things stand
 
@@ -19,7 +19,7 @@ Written 2026-11-11 so the work can continue on another machine. Everything descr
 What is still open:
 
 - Nothing has been built: no board ordered, no firmware run, no enclosure printed.
-- The unverified items in the README's "Not yet verified" list. Of this file's list, the A02YYUW frame format is now confirmed against DFRobot's wiki and ten part numbers were looked up; the probe's wire colours and size are still unknown (DFRobot publishes them only as pictures).
+- The unverified items in the ["Not yet verified" list](docs/rev-a-board.md#not-yet-verified). Of this file's list, the A02YYUW frame format is now confirmed against DFRobot's wiki and ten part numbers were looked up; the probe's wire colours and size are still unknown (DFRobot publishes them only as pictures).
 - The firmware adds one thing this file did not plan: downlink port 6 sets the distance at which the bin counts as full. A sensor that hangs above the bin cannot use the old fixed 100 mm.
 - Not implemented: rejoining after the network server loses the session. Uplinks are unconfirmed, so the node would not notice.
 

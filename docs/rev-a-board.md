@@ -1,0 +1,152 @@
+# Rev A board
+
+[Back to the README](../README.md)
+
+| Block | Part |
+|---|---|
+| Radio and MCU | RAKwireless RAK3172 (STM32WLE5, US915), FCC-certified module |
+| Distance sensor | DFRobot A02YYUW waterproof ultrasonic probe on a 6-way screw terminal |
+| Second sensor (optional) | Qwiic connector and a 4-pin header on the switched rail, for a time-of-flight or radar breakout |
+| Temperature | TI TMP1075 on the board, used for the speed of sound |
+| Power | 1S Li-ion pack (Adafruit 354, 4400 mAh), TI BQ24074 charger fed from USB-C or a 6 V solar panel |
+| Sensor rail | TI TPS22917 load switch: the probe, the temperature sensor and the I2C pull-ups are off during sleep |
+| Antenna | SMA connector on the underside of the board for an external 915 MHz antenna |
+| Programming | 6-pin serial header (J6), SWD header (J7), RESET and BOOT buttons |
+
+The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and the reasoning behind each part are in [HANDOFF.md](../HANDOFF.md).
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `hardware/gen/design.py` | The single source for the board: every part, net, position and part number. Edit this, never the KiCad files. |
+| `hardware/kicad/` | Generated KiCad 10 project. ERC and DRC report 0 errors and 0 warnings. |
+| `hardware/fab/` | Manufacturing files: Gerber and drill zip, placement CSV, BOM CSV, schematic PDF, STEP model, top and bottom pictures. Rebuild them with `python hardware/gen/export.py`. |
+| `firmware/TrashSensorRAK3172/` | Firmware source (RAK RUI3 Arduino core). |
+| `firmware/bin/` | The compiled firmware, `.bin` and `.hex`. |
+| `enclosure/v3/` | Enclosure source, STL and 3MF files, pictures. |
+| `docs/overview/` | The overview picture above, its four parts as separate files, the assembly animation (MP4 and GIF) and the promo video. `src/` holds the files that made them. |
+
+**The board was placed and routed by a script and no person has reviewed it.** Have someone who has built boards look over the schematic PDF and the layout, and order a small prototype batch before anything larger. 15 reference designators had no room on the silkscreen and appear on the fabrication layer only.
+
+The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every part, and the bought items that are not soldered (battery, probe, antenna, cable gland, programming cable).
+
+See the [Rev A pilot review](pilot-review.md) for the enclosure fit findings, fabrication blockers, gateway survey, and acceptance checklists.
+
+## Cost
+
+Roughly $95 in parts per sensor, at single-unit prices before shipping and tax. Five prices were looked up; the rest are estimates.
+
+| Item | Price | Basis |
+|---|---|---|
+| RAK3172 radio module | $10.27 | DigiKey, 2026-11-09 |
+| Battery pack (Adafruit 354) | $19.95 | Adafruit, 2026-11-12 |
+| Ultrasonic probe (DFRobot SEN0311) | $15.90 | DFRobot store, 2026-11-12; $17.88 at DigiKey |
+| Antenna (Linx ANT-916-CW-HWR-SMA) | $12.30 | DigiKey, 2026-11-12 |
+| SMA connector (Amphenol 132291-12) | $8.20 to $9.36 | Mouser and DigiKey, as listed by a price aggregator, 2026-11-11 |
+| Rest of the board parts | about $12 | Estimate. Only the charger was checked (about £2 at DigiKey UK). |
+| Bare circuit board | about $3 to $5 | Estimate for a small batch. |
+| Printed box, lid and pole mount | about $5 to $7 | Estimate. The three parts are 233 cm³ if printed solid, less with infill. |
+| Screws, gland, O-rings, hose clamps, desiccant | about $6 | Estimate. |
+
+Not included: a programming cable (bought once, about $20, an estimate), the optional solar panel, paying a factory to solder the board, and the LoRaWAN gateway or network fees.
+
+## Wiring
+
+Screw terminal J4, from the top of the board:
+
+| Terminal | Connects to | A02YYUW wire |
+|---|---|---|
+| 3V3 | Switched 3.3 V | red |
+| GND | Ground | black |
+| RX | Probe RX | yellow |
+| TX | Probe TX | white |
+| SOL+ | Solar panel + (optional) | |
+| SOL- | Solar panel - (optional) | |
+
+- The wire colours are from memory and are printed on the silkscreen. Check them against the probe's own documentation before powering it.
+- Cut the plug off the probe cable. A plug will not pass through the PG7 gland.
+- The solar panel must be a "6 V" type with an open-circuit voltage of 9 V or less.
+- Battery connector J3: pin 1 is minus and pin 2 is plus. Check the keyed pack with a multimeter before connecting it. The reverse-polarity behavior with USB or solar connected is a fabrication blocker.
+- The charger uses an on-board thermistor. Verify that the thermistor tracks the cells and that charging stops at the pack's specified temperature limits before use.
+
+## Flashing
+
+The compiled firmware is in `firmware/bin/`. It was built for US915 sub-band 2 with no keys in it. **It has not been run on a board.**
+
+1. Connect a 3.3 V FTDI-style serial cable to J6. Pin 1 is ground, pin 4 goes to the module's RX and pin 5 comes from the module's TX. J6 does not power the board, so plug in the battery or USB-C as well.
+2. Upload through the bootloader that RAK ships on the module:
+
+```bash
+arduino-cli upload -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard -p COM5 --input-dir firmware/bin firmware/TrashSensorRAK3172
+```
+
+3. Open the port at 115200 baud and set the keys from your network server. The module keeps them in flash:
+
+```
+AT+DEVEUI=0000000000000000
+AT+APPEUI=0000000000000000
+AT+APPKEY=00000000000000000000000000000000
+ATZ
+```
+
+`COM5` stands for whatever port the cable gets. The `.hex` file is for STM32CubeProgrammer; it starts at 0x08006000, above RAK's bootloader, so do not erase the whole chip.
+
+To build the firmware yourself, add RAK's board index to arduino-cli, install the core and compile:
+
+```bash
+arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_com_rui_index.json
+```
+
+```bash
+arduino-cli core install rak_rui:stm32
+```
+
+```bash
+arduino-cli compile -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
+```
+
+The keys can also be compiled in: fill in the three `OTAA_` lines at the top of the sketch.
+
+**Network:** the LoRaWAN network is not decided. The candidates are Helium and our own gateway; TTN has no coverage at the site. The firmware uses US915 sub-band 2. Change `US915_SUBBAND_MASK` if the gateway uses another sub-band.
+
+## Setting it up on site
+
+The sensor measures from above, so it needs three distances. Send them as downlinks ([port table](payloads.md#downlinks)) once the unit is mounted; each uplink reports the distance it measured, which is the number to send.
+
+| Setting | Port | How to find it |
+|---|---|---|
+| Lid distance | 5 | The reported distance while the bin lid is closed. |
+| Empty depth | 4 | The reported distance into the empty bin with the lid open. |
+| Full depth | 6 | The distance at which the bin counts as full, for example to its rim. |
+
+- A reading within 40 mm of the lid distance is sent as "lid closed" with fill 255 (unknown). **A bin heaped exactly to lid height is misread as closed.** This is an open problem.
+- The lid check is off until a lid distance is sent.
+- The A02YYUW converts echo time to distance itself. The firmware assumes it does so for 20 C and rescales to the measured temperature. That assumption is not confirmed; set `TEMP_CORRECTION` to 0 in the sketch to send the raw distance.
+- The temperature comes from the board inside the box, which in direct sun is warmer than the air.
+
+Generate hex and base64 from the measured settings with the [offline downlink utility](../server/downlink.py). The commands below reproduce the [payload table](payloads.md#downlinks).
+
+```bash
+python server/downlink.py interval 15
+python server/downlink.py empty 900 --full 800
+python server/downlink.py lid 1100
+python server/downlink.py full 800 --empty 900
+python server/downlink.py lid off
+```
+
+The optional `--empty` and `--full` values check that the full distance is shorter than the empty distance. Supply the other value currently on the node when preparing each command, because the firmware validates updates against its saved settings. Send each payload on its displayed port and verify the resulting readings.
+
+## Not yet verified
+
+Confirm these before ordering parts or relying on them:
+
+- **Nothing has run on hardware.** The firmware compiles, and its frame parser and fill calculation pass a test on a PC. Joining, sleeping, the sensor rail, the battery reading and the downlinks are untested.
+- **A02YYUW wire colours** are from memory. The frame format (0xFF, high byte, low byte, checksum; millimetres; 9600 baud) matches DFRobot's wiki.
+- **A02YYUW probe mount.** V3 assumes a 22 mm cylindrical body. The specified DFRobot SEN0311 has a rectangular housing with mounting ears. Confirm the part in hand and fit a compatible bracket before printing deployment cases. See the [fit review](pilot-review.md#1-enclosure-v3).
+- **Battery plug polarity** (see [Wiring](#wiring)).
+- **Part numbers.** These were looked up and exist as described: Phoenix 1984659, Amphenol 132291-12 (ships with a nut and lock washer), Linx ANT-916-CW-HWR-SMA (the tilt-and-swivel version), GCT USB4125-GF-A, Diodes DMG2305UX-7, Murata NCP18XH103F03RB, Lite-On LTST-C191KFKT, Littelfuse SP0502BAHTG, Wurth 61300611121, Samsung CL21A226MPQNNNE. The RAK3172 was checked on DigiKey on 2026-11-09. The remaining passives, the green LED, the other two pin headers, the buttons, the diodes, the JST connectors and the TI and Microchip parts were not looked up one by one.
+- **The Murata thermistor** is marked "not recommended for new designs" by some distributors. It is still stocked; any 10 k NTC with a B value near 3380 in 0603 replaces it.
+- **RF performance.** The 51 ohm antenna trace is a formula result. Nothing was simulated or measured.
+- **Battery life.** The estimate is 2 to 2.5 mAh a day at 15-minute readings, plus self-discharge, which fits the 4400 mAh pack for more than a year. Nothing was measured.
+- **SMA thread.** The KiCad model shows 9.7 mm of the connector outside the floor. How much of that is thread was not checked.

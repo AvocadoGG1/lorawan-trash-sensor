@@ -1,0 +1,39 @@
+# Uplink and downlinks
+
+[Back to the README](../README.md)
+
+These apply to every version of the sensor. Differences are noted in the tables.
+
+## Uplink payload (port 2, 8 bytes)
+
+| Bytes | Field | Notes |
+|---|---|---|
+| 0–1 | Distance in mm (u16) | 0 means no echo. |
+| 2 | Fill % (u8) | 255 means unknown. |
+| 3–4 | Battery in mV (u16) | |
+| 5 | Flags | bit 0 = low battery, bit 1 = lid open (CubeCell tilt switch only), bit 2 = no echo, bit 3 = temperature valid, bit 4 = lid closed (rev A only; fill is 255), bit 5 = USB or solar power present (rev A only). |
+| 6–7 | Temperature (s16, units of 0.1 °C) | |
+
+`firmware/ttn_decoder.js` decodes it. It works in TTN, and in the Helium console as a "Custom Script" decoder.
+
+## Smart behavior
+
+This table describes the CubeCell firmware. The rev A firmware keeps the first two rows.
+
+| Feature | Parts needed | How it works |
+|---|---|---|
+| Low-battery alert | None | Below 3.5 V, each message carries the low-battery flag, the listener prints an alert, and the sensor slows to one report an hour to stretch the battery. |
+| Faster reports when nearly full | None | At 80% full or more, it reports every 5 minutes instead of every 15. |
+| Skip readings while the lid is open | SW-520D tilt switch between **GPIO3** and **GND**, set `USE_TILT_SWITCH 1` | Mount the switch so it's closed when the lid is shut. If the lid is open, the sensor retries every 60 s. After 5 tries it sends with the lid-open flag. |
+| Temperature correction | AHT20 on **SDA/SCL**, powered from **Vext**, set `USE_AHT20 1` | Corrects the speed of sound for air temperature. Without it, 20 °C is assumed, which is about 3% off at 40 °C. |
+
+## Downlinks
+
+| Port | Payload | Effect |
+|---|---|---|
+| 3 | `00 0F` | Set the uplink interval in minutes (this example sets 15). |
+| 4 | `03 84` | Set the empty-can depth in mm (this example sets 900 mm). |
+| 5 | `04 4C` | Rev A only: set the distance to the closed lid in mm (this example sets 1100 mm). `00 00` turns the lid check off. |
+| 6 | `03 20` | Rev A only: set the distance at which the bin counts as full, in mm (this example sets 800 mm). |
+
+The rev A firmware saves these settings to flash. The CubeCell firmware forgets them at reset.
