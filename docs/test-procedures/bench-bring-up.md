@@ -62,6 +62,8 @@ The board's flashing, keys and on-site settings are described in [Rev A board](.
 4. Press RESET. After the rejoin, check that the 1-minute interval and the lid check still apply (settings live in flash).
 5. Send an invalid value by hand: port 3, payload `00 00`. There must be no `interval ->` line and the interval must not change.
 6. `python server/downlink.py lid off`, then check that the lid flag stops appearing.
+7. **Battery voltage sweep (#23):** with USB unplugged, power J3 from the bench supply (current-limited, antenna attached) and sweep the supply down from 4.2 V to 3.0 V (for example 4.2, 3.7, 3.4, 3.2 and 3.0 V). At each step compare the serial `batt=` reading (and `VDDA=`) against a multimeter on J3. The reported voltage should stay within ~50 mV of the meter even after the 3.3 V LDO drops out (below ~3.4 V), rather than sticking near 3300 mV.
+8. **Lost-session rejoin (#22):** with the interval at 1 minute, clear the device session (or delete the end device) in the network server. After up to 16 uplinks plus 3 unanswered link checks (~19 minutes), confirm the serial log prints `3 link checks unanswered, joining again` and starts retrying with back-off (10 min in the first hour, then hourly, then every 6 h). Restore the device in the network server (if deleted) and confirm the next join attempt succeeds and uplinks resume.
 
 ### 6. Readings against known states
 
@@ -92,9 +94,10 @@ Then `python tools/bench_log.py pilot bench.db --interval 1` shows the received 
 | Flash | Both sketches upload over J6. |
 | Probe | At least 95 % good frames, median within ±10 mm of the measured distance. |
 | Temperature | Board reading within ±2 °C of the room thermometer after 10 minutes idle. |
-| Battery reading | Within ±100 mV of the meter. |
+| Battery reading | Within ±100 mV of the meter on the bench sketch; within ~50 mV of the meter from 4.2 V down to 3.0 V on production firmware (including after +3V3 LDO dropout). |
 | External power flag | Follows USB in and out. |
 | Join and uplink | Join within 3 attempts. Decoded uplink matches the serial line. |
+| Lost-session rejoin | Detects 3 unanswered link checks after session removal, backs off join retries, and rejoins once the network accepts the device again. |
 | Downlinks | All four apply, survive RESET, and the invalid one is refused. |
 | Known states | Every row behaves as expected, except the documented lid-height case, which is recorded. |
 | Sleep | +3V3_SW off. Sleep current ≤ 30 µA. Daily charge ≤ 3 mAh (HANDOFF estimate 2–2.5 mAh). |
@@ -120,6 +123,7 @@ Tools (meters, supply, current meter, network):
 | Probe frames and median vs true | | | |
 | Board temperature vs thermometer | | | |
 | Battery reading vs meter | | | |
+| Battery sweep 4.2 V -> 3.0 V (VREFINT / LDO dropout) | | | |
 | ext_power with and without USB | | | |
 | Switched rail only on during readings | | | |
 | Join attempts | | | |
@@ -127,6 +131,7 @@ Tools (meters, supply, current meter, network):
 | Downlinks ports 3–6 | | | |
 | Settings after RESET | | | |
 | Invalid downlink refused | | | |
+| Lost-session detection, join back-off and rejoin | | | |
 | Known-state table | | | |
 | Sleep current | | | |
 | Charge per cycle, daily estimate | | | |

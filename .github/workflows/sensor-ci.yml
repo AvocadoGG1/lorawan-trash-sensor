@@ -28,14 +28,19 @@ jobs:
       - run: |
           g++ -std=c++11 -Wall -Wextra -Werror tests/hcsr04_test.cpp -o "$RUNNER_TEMP/hcsr04_test"
           "$RUNNER_TEMP/hcsr04_test"
+      - run: |
+          g++ -std=c++11 -Wall -Wextra -Werror tests/link_battery_test.cpp -o "$RUNNER_TEMP/link_battery_test"
+          "$RUNNER_TEMP/link_battery_test"
       - name: Local-display host tests
         run: |
           for t in local_sensor_test device_logic_test; do
             g++ -std=c++11 -Wall -Wextra -Werror "local-display/tests/$t.cpp" -o "$RUNNER_TEMP/$t"
             "$RUNNER_TEMP/$t"
           done
-      - name: Rev A and Heltec firmware share one measurement.h
-        run: cmp firmware/TrashSensorRAK3172/measurement.h firmware/TrashSensorHeltec/measurement.h
+      - name: Rev A and Heltec firmware share measurement.h and lorawan_link.h
+        run: |
+          cmp firmware/TrashSensorRAK3172/measurement.h firmware/TrashSensorHeltec/measurement.h
+          cmp firmware/TrashSensorRAK3172/lorawan_link.h firmware/TrashSensorHeltec/lorawan_link.h
       - run: python -m unittest discover -s tests
 
   rev-a-firmware:

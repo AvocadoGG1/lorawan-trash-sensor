@@ -101,3 +101,4 @@ The same 40 mm rule applies as on Rev A: a reading near the lid distance is sent
 | `TrashSensorHeltec.ino` | The sketch |
 | `hcsr04.h` | Echo-to-mm conversion and median filter, tested by `tests/hcsr04_test.cpp` |
 | `measurement.h` | Identical copy of `firmware/TrashSensorRAK3172/measurement.h` (lid check, fill %) |
+| `lorawan_link.h` | Identical copy of `firmware/TrashSensorRAK3172/lorawan_link.h` (join retry back-off, lost-session check) |
