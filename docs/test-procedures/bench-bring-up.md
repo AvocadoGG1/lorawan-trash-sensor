@@ -49,7 +49,7 @@ The board's flashing, keys and on-site settings are described in [Rev A board](.
 
 ### 5. LoRaWAN
 
-1. Upload the production firmware from [`firmware/bin/`](../../firmware/bin/) and set the keys over J6, as in [Flashing](../rev-a-board.md#flashing). Attach the antenna first.
+1. Upload the production firmware (from the `rev-a-firmware` CI artifact or a local compile) and set the keys over J6, as in [Flashing](../rev-a-board.md#flashing). Attach the antenna first.
 2. Watch the serial port for `join ok`, then the `dist=… fill=… batt=… temp=… flags=…` line. Record the raw 8-byte port 2 payload from the network console and the decoded fields. They must match the serial line.
 3. Send each downlink and check the serial confirmation (`interval -> …`, `empty depth -> …`, `lid distance -> …`, `full depth -> …`):
    ```sh

@@ -23,8 +23,9 @@
  * lid and bin distances can be read and saved on site. Then it joins LoRaWAN
  * and runs normally.
  *
- * Build (AB02S, US915, AT commands off so the serial port takes install commands):
- *   arduino-cli compile -b "CubeCell:CubeCell:CubeCell-GPS:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1" firmware/TrashSensorHeltec
+ * Build (AB02S, US915, AT commands off so the serial port takes install commands,
+ * unconfirmed uplinks, RGB LED off):
+ *   arduino-cli compile -b "CubeCell:CubeCell:CubeCell-GPS:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0" firmware/TrashSensorHeltec
  * AB01: CubeCell:CubeCell:CubeCell-Board:...   AB02: CubeCell:CubeCell:CubeCell-BoardPlus:...
  */
 
@@ -108,6 +109,9 @@ uint32_t appTxDutyCycle = TX_INTERVAL_MIN * 60UL * 1000UL;
 bool overTheAirActivation = LORAWAN_NETMODE;
 bool loraWanAdr = LORAWAN_ADR;
 bool keepNet = LORAWAN_NET_RESERVE;
+// Default to unconfirmed uplinks regardless of the LORAWAN_UPLINKMODE menu;
+// LinkMonitor temporarily requests an ACK once every LINK_CHECK_EVERY uplinks
+// (single trial) to detect a lost session.
 bool isTxConfirmed = false;
 uint8_t appPort = 2;
 uint8_t confirmedNbTrials = 1;        // one attempt per confirmed link check; LinkMonitor counts misses
@@ -123,6 +127,12 @@ static LinkMonitor linkMon(LINK_CHECK_EVERY, LINK_CHECK_MAX_MISSED);
 
 extern LoRaMacPrimitives_t LoRaMacPrimitive;
 static void (*origMlmeConfirm)(MlmeConfirm_t *) = NULL;
+
+// The LoRaWAN library flashes the RGB LED on every transmission when built with
+// LORAWAN_RGB=ACTIVE (the core's default). That wastes battery, so refuse to build.
+#if LoraWan_RGB
+#error "Set LORAWAN_RGB to DEACTIVE (add LORAWAN_RGB=0 to the FQBN); the RGB LED drains the battery."
+#endif
 
 // ------------------------------------------------- settings kept in flash ----
 // Main flash row 500: past the program, clear of rows 510-511 that the

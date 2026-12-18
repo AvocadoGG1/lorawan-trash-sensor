@@ -1,6 +1,11 @@
 __pycache__/
 *.pyc
 build/
+# Compiled rev A firmware comes from the rev-a-firmware CI artifact; do not commit it
+firmware/bin/
+rev-a-bin/
+# Local agent worktrees
+.claude/
 .vscode/
 
 # KiCad local state and generated reports
