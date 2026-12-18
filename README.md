@@ -124,6 +124,10 @@ g++ -std=c++11 -Wall -Wextra -Werror tests/measurement_test.cpp -o measurement_t
 ./measurement_test
 g++ -std=c++11 -Wall -Wextra -Werror tests/hcsr04_test.cpp -o hcsr04_test
 ./hcsr04_test
+g++ -std=c++11 -Wall -Wextra -Werror local-display/tests/local_sensor_test.cpp -o local_sensor_test
+./local_sensor_test
+g++ -std=c++11 -Wall -Wextra -Werror local-display/tests/device_logic_test.cpp -o device_logic_test
+./device_logic_test
 python -m pip install matplotlib
 python -m unittest discover -s tests
 ```
@@ -145,6 +149,7 @@ GitHub Actions runs the same tests and compiles the rev A and kit firmware.
 | [Seeing the data](docs/data-listener.md) | Running the listener, saving history and alerts |
 | [Pilot review](docs/pilot-review.md) | Open problems and test checklists |
 | [Closed lid or full](docs/lid-vs-full.md) | Telling a closed lid from trash at lid height: options, recommendation, bench tests |
+| [Test procedures](docs/test-procedures/README.md) | Step-by-step runbooks and results tables for the hardware tests |
 | [Handoff notes](HANDOFF.md) | Design decisions and how the board files are generated |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

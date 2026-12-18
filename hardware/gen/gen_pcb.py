@@ -562,6 +562,14 @@ class Layout:
             z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
             z.SetAssignedPriority(0)
             self.board.Add(z)
+        # RF return path: the four SMA ground pins (J9 pad 2) join both pours
+        # solidly instead of through thermal spokes. RAK3172 datasheet, pin
+        # definitions: "GND traces used for RF path return must be directly
+        # connected to the GND plane and not treated as thermal reliefs."
+        # J9.1 (RF_ANT) is untouched.
+        for pad in self.fps["J9"].Pads():
+            if pad.GetNumber() == "2":
+                pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
         # rule area: nothing on the top layer under the radio module
         u4 = D.part("U4")
         k = pcbnew.ZONE(self.board)
@@ -652,13 +660,13 @@ class Layout:
         self.labels(solid, yards, placed)
 
     def labels(self, solid, yards, placed):
-        def text(s, x, y, size=0.9):
+        def text(s, x, y, size=0.9, centre=False):
             t = pcbnew.PCB_TEXT(self.board)
             t.SetText(s)
             t.SetLayer(pcbnew.F_SilkS)
             t.SetTextSize(V(size, size))
             t.SetTextThickness(MM(0.15 if size >= 0.9 else 0.12))
-            t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+            t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER if centre else pcbnew.GR_TEXT_H_ALIGN_LEFT)
             t.SetPosition(V(x, y))
             self.board.Add(t)
             bb = box_of(t.GetBoundingBox(), 0.1)
@@ -670,11 +678,21 @@ class Layout:
         for n, line in enumerate((
                 "RecyKOOL FILL SENSOR rev %s" % D.REV,
                 "J4: 3V3 GND RX TX SOL+ SOL-",
-                "A02YYUW red blk yel wht",
+                "A02YYUW 1-4 = J4 6-3",
                 "J6: FTDI-3V3, pin 1 GND",
                 "J7: 3V3 CLK GND DIO RST",
-                "J3 BAT: left -, right +")):
+                "J3 BAT: 1 - left, 2 + right")):
             text(line, x0, y0 + n * dy, 0.8)
+        # J4 terminal numbers. The block's body covers the pads and there is
+        # no room beside them, so the end positions are numbered just past
+        # each end of the body, in line with the pads.
+        j4 = self.fps["J4"]
+        pads = {pad.GetNumber(): self.pad_xy("J4", pad.GetNumber()) for pad in j4.Pads()}
+        yard = box_of(j4.GetCourtyard(pcbnew.F_CrtYd).BBox())
+        ends = sorted(pads, key=lambda n: pads[n][1])
+        first, last = ends[0], ends[-1]
+        text(first, pads[first][0] - 1.2, yard[1] - 0.95, 1.0, centre=True)
+        text(last, pads[last][0], yard[3] + 0.95, 1.0, centre=True)
 
     def save(self):
         pcbnew.SaveBoard(PCB, self.board, True)
