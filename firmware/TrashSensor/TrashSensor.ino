@@ -17,7 +17,8 @@
  *   LORAWAN_REGION: REGION_US915 (Helium / TTN in the US)
  *   LORAWAN_NETMODE: OTAA
  *   LORAWAN_ADR: ON
- *   LORAWAN_UPLINKMODE: UNCONFIRMED
+ *   LORAWAN_UPLINKMODE: UNCONFIRMED (the sketch forces this anyway)
+ *   LORAWAN_RGB:        DEACTIVE (the build stops otherwise)
  *
  * Downlink (port 3, 2 bytes big-endian) sets the normal uplink interval in minutes.
  * Downlink (port 4, 2 bytes big-endian) sets the empty-can depth in mm.
@@ -90,9 +91,18 @@ uint32_t appTxDutyCycle = TX_INTERVAL_MIN * 60UL * 1000UL;
 bool overTheAirActivation = LORAWAN_NETMODE;
 bool loraWanAdr = LORAWAN_ADR;
 bool keepNet = LORAWAN_NET_RESERVE;
-bool isTxConfirmed = LORAWAN_UPLINKMODE;
+// Always unconfirmed, whatever the LORAWAN_UPLINKMODE menu says: a confirmed
+// uplink asks the network for an ACK every reading and retries without one,
+// far past The Things Network's limit of 10 downlinks a day.
+bool isTxConfirmed = false;
 uint8_t appPort = 2;
 uint8_t confirmedNbTrials = 4;
+
+// The LoRaWAN library flashes the RGB LED on every transmission when built with
+// LORAWAN_RGB=ACTIVE (the core's default). That wastes battery, so refuse to build.
+#if LoraWan_RGB
+#error "Set LORAWAN_RGB to DEACTIVE (add LORAWAN_RGB=0 to the FQBN); the RGB LED drains the battery."
+#endif
 
 static uint16_t emptyDepthMm = EMPTY_DEPTH_MM;
 static uint32_t baseIntervalMs = TX_INTERVAL_MIN * 60UL * 1000UL;

@@ -23,7 +23,7 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 | `hardware/kicad/` | Generated KiCad 10 project. ERC and DRC report 0 errors and 0 warnings. |
 | `hardware/fab/` | Manufacturing files: Gerber and drill zip, placement CSV, BOM CSV, schematic PDF, STEP model, top and bottom pictures. Rebuild them with `python hardware/gen/export.py`. |
 | `firmware/TrashSensorRAK3172/` | Firmware source (RAK RUI3 Arduino core). |
-| `firmware/bin/` | The compiled firmware, `.bin` and `.hex`. |
+| `rev-a-firmware` CI artifact | The compiled firmware, `.bin` and `.hex`, with `BUILD.txt` naming the source commit and core version. Built by CI on every push; not committed. |
 | `enclosure/v3/` | Enclosure source, STL and 3MF files, pictures. |
 | `docs/overview/` | The overview picture above, its four parts as separate files, the assembly animation (MP4 and GIF) and the promo video. `src/` holds the files that made them. |
 
@@ -72,13 +72,13 @@ Screw terminal J4, from the top of the board. The silkscreen numbers the end pos
 
 ## Flashing
 
-The compiled firmware is in `firmware/bin/`. It was built for US915 sub-band 2 with no keys in it. **It has not been run on a board.**
+The compiled firmware is not committed. CI builds it from the current source on every push and pull request with `rak_rui:stm32@4.3.0`: open the latest green [Sensor CI run on `main`](https://github.com/AvocadoGG1/lorawan-trash-sensor/actions/workflows/sensor-ci.yml?query=branch%3Amain+is%3Asuccess), download the `rev-a-firmware` artifact and unzip it into a folder, for example `rev-a-bin/`. Its `BUILD.txt` names the source commit, core version and FQBN that produced the `.bin` and `.hex`. GitHub keeps artifacts for 90 days; if none is left, build it yourself (below). It is built for US915 sub-band 2 with no keys in it. **It has not been run on a board.**
 
 1. Connect a 3.3 V FTDI-style serial cable to J6. Pin 1 is ground, pin 4 goes to the module's RX and pin 5 comes from the module's TX. J6 does not power the board, so plug in the battery or USB-C as well.
 2. Upload through the bootloader that RAK ships on the module:
 
 ```bash
-arduino-cli upload -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard -p COM5 --input-dir firmware/bin firmware/TrashSensorRAK3172
+arduino-cli upload -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard -p COM5 --input-dir rev-a-bin firmware/TrashSensorRAK3172
 ```
 
 3. Open the port at 115200 baud and set the keys from your network server. The module keeps them in flash:
@@ -99,12 +99,14 @@ arduino-cli config add board_manager.additional_urls https://raw.githubuserconte
 ```
 
 ```bash
-arduino-cli core install rak_rui:stm32
+arduino-cli core install rak_rui:stm32@4.3.0
 ```
 
 ```bash
-arduino-cli compile -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
+arduino-cli compile -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard --output-dir rev-a-bin firmware/TrashSensorRAK3172
 ```
+
+This writes the `.bin` and `.hex` to `rev-a-bin/`, ready for the upload command above.
 
 The keys can also be compiled in: fill in the three `OTAA_` lines at the top of the sketch.
 

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    photos = sorted((ROOT / '.codex-remote-attachments').rglob('*.jpg'))
+    photos = sorted((ROOT / 'recovery' / 'photos').glob('*.jpg'))
     if len(photos) != 6:
         raise SystemExit(f'Expected six original photos; found {len(photos)}. Review evidence index.')
     manifest = {
@@ -33,7 +33,7 @@ def main():
     if broken:
         raise SystemExit('Broken local links:\n' + '\n'.join(broken))
     paths = list(ROOT.glob('*.md'))
-    for folder in ('model', 'recovery', 'firmware', 'tools', 'tests', '.codex-remote-attachments'):
+    for folder in ('model', 'recovery', 'firmware', 'tools', 'tests'):
         paths.extend(p for p in (ROOT / folder).rglob('*')
                      if p.is_file() and '__pycache__' not in p.parts)
     archive = ROOT / 'recreation_package.zip'
