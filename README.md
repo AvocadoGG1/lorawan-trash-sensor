@@ -92,7 +92,7 @@ flowchart TD
 
 The sensor needs to know three distances: to the closed lid, to the bottom of the empty bin, and to the point where the bin counts as full. You [set them after mounting it](docs/rev-a-board.md#setting-it-up-on-site).
 
-**Known problem:** a bin heaped exactly to lid height is misread as closed.
+**Known problem:** a bin heaped exactly to lid height is misread as closed. [Closed lid or full to the lid?](docs/lid-vs-full.md) compares fixes and has a server-side prototype.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -144,6 +144,7 @@ GitHub Actions runs the same tests and compiles the rev A and kit firmware.
 | [Uplink and downlinks](docs/payloads.md) | The message format and remote settings |
 | [Seeing the data](docs/data-listener.md) | Running the listener, saving history and alerts |
 | [Pilot review](docs/pilot-review.md) | Open problems and test checklists |
+| [Closed lid or full](docs/lid-vs-full.md) | Telling a closed lid from trash at lid height: options, recommendation, bench tests |
 | [Handoff notes](HANDOFF.md) | Design decisions and how the board files are generated |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
