@@ -15,7 +15,10 @@ SETTINGS = {
 
 def encode(setting, value):
     port, minimum, maximum = SETTINGS[setting]
-    number = 0 if setting == "lid" and value == "off" else int(value)
+    try:
+        number = 0 if setting == "lid" and value == "off" else int(value)
+    except ValueError:
+        raise ValueError(f"{setting} needs a whole number, got {value!r}") from None
     if not (minimum <= number <= maximum or (setting == "lid" and number == 0)):
         raise ValueError(f"{setting} must be {minimum}–{maximum}")
     return port, number.to_bytes(2, "big")

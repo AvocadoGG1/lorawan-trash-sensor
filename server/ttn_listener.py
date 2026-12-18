@@ -6,6 +6,7 @@ import os
 import queue
 import sqlite3
 import sys
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -96,6 +97,16 @@ def print_reading(reading):
             print(f"  {reading.name}: {message}")
 
 
+def post_alert(url, alert, timeout=10):
+    """POST one alert as JSON to a generic webhook. Off unless ALERT_WEBHOOK_URL is set."""
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("ALERT_WEBHOOK_URL must start with http:// or https://")
+    request = urllib.request.Request(url, data=json.dumps({"text": alert}).encode(),
+                                     headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout):
+        pass
+
+
 def mqtt_settings(source, env):
     app_id = env.get("TTN_APP_ID")
     ttn = source == "ttn"
@@ -168,10 +179,16 @@ def main(argv=None):
     if (args.plot and not args.db) or (args.as_of and not args.replay):
         parser.error("--plot requires --db and --as-of requires --replay")
     history = None
+    webhook = os.environ.get("ALERT_WEBHOOK_URL")
 
     def emit(alerts):
         for alert in alerts:
             print(f"  !! {alert}")
+            if webhook:
+                try:
+                    post_alert(webhook, alert)
+                except (ValueError, OSError) as error:
+                    print(f"Alert webhook failed: {error}", file=sys.stderr)
 
     def tick(now):
         if history:

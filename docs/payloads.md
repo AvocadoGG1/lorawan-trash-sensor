@@ -36,4 +36,6 @@ This table describes the CubeCell firmware. The rev A firmware keeps the first t
 | 5 | `04 4C` | Rev A only: set the distance to the closed lid in mm (this example sets 1100 mm). `00 00` turns the lid check off. |
 | 6 | `03 20` | Rev A only: set the distance at which the bin counts as full, in mm (this example sets 800 mm). |
 
+To build these payloads in hex and base64, use `python server/downlink.py` ([examples](rev-a-board.md#setting-it-up-on-site)). It reproduces every row of this table.
+
 The rev A firmware saves these settings to flash. The CubeCell firmware forgets them at reset.

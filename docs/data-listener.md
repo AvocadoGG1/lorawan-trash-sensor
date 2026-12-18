@@ -24,7 +24,20 @@ python server/ttn_listener.py --source chirpstack --replay tests/fixtures/chirps
 
 Add `--db pilot.db` to live or replay mode to store readings and print alerts on threshold crossings, low battery and overdue reports. Defaults are 80% and 150 minutes, configurable with `--full-threshold` and `--missing-minutes`. The missed-report check starts after each device's first uplink. Alert state persists in SQLite. Replay uses saved event timestamps, with an optional `--as-of` time for evaluating overdue sensors. Pilot scope is local terminal alerts, with external delivery awaiting the owner's channel choice.
 
+To chart fill over time for every sensor in a history file:
+
 ```bash
 python -m pip install matplotlib
 python server/ttn_listener.py --db pilot.db --plot pilot.png
 ```
+
+Each alert is printed once when it starts: FULL when fill reaches the threshold, LOW BATTERY when the sensor sets its low-battery flag, and MISSING REPORTS when a sensor goes quiet. The same alert comes back only after the condition has cleared, for example after the bin is emptied or the sensor reports again.
+
+These saved uplinks from one sensor produce all three alerts, a three-row history and a chart:
+
+```bash
+python server/ttn_listener.py --source chirpstack --replay tests/fixtures/pilot/*.json \
+    --db pilot.db --plot pilot.png --as-of 2026-11-27T15:30:00Z
+```
+
+To also send alerts somewhere, set `ALERT_WEBHOOK_URL` to an `http://` or `https://` address. Each alert is then POSTed as JSON, `{"text": "FULL on ..."}`, which many chat webhooks accept. It is off when the variable is unset, and a failed post is logged without stopping the listener.

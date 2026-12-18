@@ -1,15 +1,19 @@
 import copy
 import json
+import os
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from contextlib import closing
 from datetime import timedelta, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from server.history import History
-from server.ttn_listener import mqtt_settings, parse_uplink
+from server.ttn_listener import mqtt_settings, parse_uplink, post_alert
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -108,3 +112,47 @@ class ListenerTests(unittest.TestCase):
                 self.assertIn(alert, result.stdout)
             self.assertTrue(db_path.is_file())
             self.assertTrue(chart.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+
+    def test_saved_pilot_uplinks_replay_to_history_chart_and_alerts(self):
+        received = []
+
+        class Webhook(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                self.send_response(204)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Webhook)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        samples = sorted(str(path) for path in (FIXTURES / "pilot").glob("*.json"))
+        env = dict(os.environ)
+        env.pop("ALERT_WEBHOOK_URL", None)
+        try:
+            for webhook in (None, f"http://127.0.0.1:{server.server_port}/alerts"):
+                with self.subTest(webhook=webhook), tempfile.TemporaryDirectory() as directory:
+                    if webhook:
+                        env["ALERT_WEBHOOK_URL"] = webhook
+                    db_path = Path(directory) / "pilot.db"
+                    chart = Path(directory) / "pilot.png"
+                    result = subprocess.run(
+                        [sys.executable, str(LISTENER), "--source", "chirpstack", "--replay", *samples,
+                         "--db", str(db_path), "--plot", str(chart), "--as-of", "2026-11-27T15:30:00Z"],
+                        capture_output=True, text=True, check=True, env=env,
+                    )
+                    alerts = [line.strip()[3:] for line in result.stdout.splitlines() if "!!" in line]
+                    self.assertEqual([alert.split(" ")[0] for alert in alerts], ["FULL", "LOW", "MISSING"])
+                    with closing(sqlite3.connect(db_path)) as saved:
+                        rows = saved.execute("SELECT fill FROM readings ORDER BY received_at").fetchall()
+                    self.assertEqual(rows, [(50,), (85,), (90,)])
+                    self.assertTrue(chart.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+                    self.assertEqual(received, [{"text": alert} for alert in alerts] if webhook else [])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_webhook_rejects_non_http_urls(self):
+        with self.assertRaises(ValueError):
+            post_alert("file:///etc/passwd", "FULL on test")
