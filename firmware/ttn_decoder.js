@@ -1,8 +1,39 @@
 // LoRaWAN uplink payload decoder (TTN v3 / Helium console "Custom Script").
 // Paste into: TTN Application -> Payload formatters -> Uplink,
 //         or: Helium console -> Functions -> Decoder (Custom Script).
+var DOWNLINK_RESULTS = [
+  "none",
+  "accepted",
+  "out_of_range",
+  "conflict",
+  "bad_length",
+  "unknown_port",
+];
+
+function decodeSettingsReport(b) {
+  if (b.length !== 11) {
+    return { errors: ["settings report must be 11 bytes"] };
+  }
+  var resultCode = b[0] >> 4;
+  return {
+    data: {
+      last_downlink_result: DOWNLINK_RESULTS[resultCode] || "unknown",
+      last_downlink_result_code: resultCode,
+      last_downlink_port: b[0] & 0x0f,
+      interval_min: (b[1] << 8) | b[2],
+      interval_in_use_min: (b[3] << 8) | b[4],
+      empty_mm: (b[5] << 8) | b[6],
+      full_mm: (b[7] << 8) | b[8],
+      lid_mm: (b[9] << 8) | b[10],
+    },
+  };
+}
+
 function decodeUplink(input) {
   var b = input.bytes;
+  if (input.fPort === 7) {
+    return decodeSettingsReport(b);
+  }
   if (input.fPort !== 2 || b.length < 5) {
     return { errors: ["unexpected port/length"] };
   }

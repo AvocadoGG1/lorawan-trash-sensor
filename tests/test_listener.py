@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from server.history import History, plot_history
-from server.ttn_listener import make_http_server, mqtt_settings, parse_uplink, post_alert
+from server.ttn_listener import SettingsReport, make_http_server, mqtt_settings, parse_uplink, post_alert
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -324,3 +324,86 @@ class FollowUpTests(unittest.TestCase):
         self.assertIn("fill=50%", output)
         with self.assertRaises(subprocess.CalledProcessError):
             run_listener("--http-port", "0", "--replay", str(FIXTURES / "ttn.json"))
+
+
+class SettingsReportTests(unittest.TestCase):
+    PAYLOAD = {
+        "last_downlink_result": "conflict",
+        "last_downlink_result_code": 3,
+        "last_downlink_port": 6,
+        "interval_min": 15,
+        "interval_in_use_min": 20,
+        "empty_mm": 1400,
+        "full_mm": 750,
+        "lid_mm": 600,
+    }
+
+    def settings_event(self, source, **overrides):
+        payload = {**self.PAYLOAD, **overrides}
+        event = fixture(source)
+        if source == "ttn":
+            event["uplink_message"]["f_port"] = 7
+            event["uplink_message"]["decoded_payload"] = payload
+        elif source == "chirpstack":
+            event["fPort"] = 7
+            event["object"] = payload
+        elif source == "helium":
+            event["port"] = 7
+            event["decoded"]["payload"] = payload
+        return event
+
+    def test_port_7_parsed_and_printed_across_three_networks(self):
+        outputs = []
+        with tempfile.TemporaryDirectory() as directory:
+            for source in ("ttn", "chirpstack", "helium"):
+                event = self.settings_event(source)
+                report = parse_uplink(source, event)
+                self.assertIsInstance(report, SettingsReport)
+                self.assertEqual(report.data["empty_mm"], 1400)
+                self.assertEqual(report.data["last_downlink_result"], "conflict")
+                sample = Path(directory) / f"{source}-settings.json"
+                sample.write_text(json.dumps(event), encoding="utf-8")
+                outputs.append(run_listener("--source", source, "--replay", str(sample)))
+        self.assertEqual(len(set(outputs)), 1)
+        self.assertIn("settings: interval=15min (in use 20min)  empty=1400mm  full=750mm  lid=600mm", outputs[0])
+        self.assertIn("last_downlink=port 6 conflict  rssi=-82", outputs[0])
+
+    def test_port_7_boot_and_clamped_port_formatting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            boot = Path(directory) / "boot.json"
+            boot.write_text(json.dumps(self.settings_event(
+                "ttn", last_downlink_result="none", last_downlink_result_code=0,
+                last_downlink_port=0, interval_in_use_min=15, lid_mm=0,
+            )), encoding="utf-8")
+            clamped = Path(directory) / "clamped.json"
+            clamped.write_text(json.dumps(self.settings_event(
+                "ttn", last_downlink_result="unknown_port", last_downlink_result_code=5,
+                last_downlink_port=15, interval_in_use_min=15,
+            )), encoding="utf-8")
+            out = run_listener("--source", "ttn", "--replay", str(boot), str(clamped))
+        self.assertIn("interval=15min  empty=1400mm  full=750mm  lid=off  last_downlink=none", out)
+        self.assertIn("last_downlink=port 15+ unknown_port", out)
+
+    def test_port_7_does_not_record_fill_readings_in_sqlite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            settings_file = Path(directory) / "settings.json"
+            settings_file.write_text(json.dumps(self.settings_event("chirpstack")), encoding="utf-8")
+            db_path = Path(directory) / "history.db"
+            out = run_listener("--source", "chirpstack", "--replay", PILOT[0], str(settings_file), PILOT[1],
+                               "--db", str(db_path))
+            self.assertIn("settings: interval=15min (in use 20min)", out)
+            with closing(sqlite3.connect(db_path)) as saved:
+                rows = saved.execute("SELECT fill FROM readings ORDER BY received_at").fetchall()
+            self.assertEqual(rows, [(50,), (85,)])
+
+    def test_port_7_validation_errors(self):
+        bad = self.settings_event("ttn")
+        bad["uplink_message"]["decoded_payload"].pop("empty_mm")
+        with self.assertRaises(ValueError):
+            parse_uplink("ttn", bad)
+        bad_result = self.settings_event("ttn", last_downlink_result=3)
+        with self.assertRaises(ValueError):
+            parse_uplink("ttn", bad_result)
+        bad_bool = self.settings_event("ttn", lid_mm=True)
+        with self.assertRaises(ValueError):
+            parse_uplink("ttn", bad_bool)
