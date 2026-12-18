@@ -2,31 +2,79 @@
 
 import json
 import sqlite3
+import statistics
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
+# Columns added after the first release; ALTER TABLE adds them to older files.
+MIGRATIONS = {
+    "readings": (("name", "TEXT"), ("fcnt", "INTEGER")),
+    "device_state": (("name", "TEXT"), ("missing_after_s", "REAL")),
+}
+# Gaps between uplinks used to learn each sensor's reporting interval.
+INTERVAL_SAMPLES = 10
+MIN_INTERVAL_SAMPLES = 3
+
+
+def migrate(db):
+    """Bring an existing history file up to the current schema."""
+    for table, columns in MIGRATIONS.items():
+        present = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+        for column, kind in columns:
+            if column not in present:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='readings_unique'").fetchone():
+        # Older files could hold duplicates from replaying the same messages twice.
+        db.execute("""
+            DELETE FROM readings WHERE rowid NOT IN (
+                SELECT MIN(rowid) FROM readings
+                GROUP BY source, device, received_at, COALESCE(fcnt, -1))
+        """)
+        db.execute("""
+            CREATE UNIQUE INDEX readings_unique
+                ON readings (source, device, received_at, COALESCE(fcnt, -1))
+        """)
+
 
 class History:
-    def __init__(self, path, full_threshold, missing_minutes):
+    """Uplink history and alert state. Use path ":memory:" to keep state only while running."""
+
+    def __init__(self, path, full_threshold, missing_minutes, missing_factor=2.5):
         self.full_threshold = full_threshold
-        self.missing_after = timedelta(minutes=missing_minutes)
+        self.missing_floor = timedelta(minutes=missing_minutes)
+        self.missing_factor = missing_factor
         self.db = sqlite3.connect(path)
-        self.db.executescript("""
-            CREATE TABLE IF NOT EXISTS readings (
-                source TEXT NOT NULL, device TEXT NOT NULL, received_at TEXT NOT NULL,
-                fill REAL, battery REAL NOT NULL, rssi INTEGER, decoded TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS readings_by_device
-                ON readings (source, device, received_at);
-            CREATE TABLE IF NOT EXISTS device_state (
-                source TEXT NOT NULL, device TEXT NOT NULL, last_seen TEXT NOT NULL,
-                full INTEGER NOT NULL, low_battery INTEGER NOT NULL, missing INTEGER NOT NULL,
-                PRIMARY KEY (source, device)
-            );
-        """)
+        with self.db:
+            self.db.executescript("""
+                CREATE TABLE IF NOT EXISTS readings (
+                    source TEXT NOT NULL, device TEXT NOT NULL, received_at TEXT NOT NULL,
+                    fill REAL, battery REAL NOT NULL, rssi INTEGER, decoded TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS readings_by_device
+                    ON readings (source, device, received_at);
+                CREATE TABLE IF NOT EXISTS device_state (
+                    source TEXT NOT NULL, device TEXT NOT NULL, last_seen TEXT NOT NULL,
+                    full INTEGER NOT NULL, low_battery INTEGER NOT NULL, missing INTEGER NOT NULL,
+                    PRIMARY KEY (source, device)
+                );
+            """)
+            migrate(self.db)
 
     def close(self):
         self.db.close()
+
+    def missing_after(self, source, device):
+        """Quiet time before MISSING REPORTS: the floor, or factor x the median gap if longer."""
+        if self.missing_factor <= 0:
+            return self.missing_floor
+        times = [datetime.fromisoformat(row[0]) for row in self.db.execute(
+            "SELECT received_at FROM readings WHERE source=? AND device=? "
+            "ORDER BY received_at DESC LIMIT ?", (source, device, INTERVAL_SAMPLES + 1))]
+        gaps = [(newer - older).total_seconds() for newer, older in zip(times, times[1:])]
+        gaps = [gap for gap in gaps if gap > 0]
+        if len(gaps) < MIN_INTERVAL_SAMPLES:
+            return self.missing_floor
+        return max(self.missing_floor, timedelta(seconds=self.missing_factor * statistics.median(gaps)))
 
     def record(self, reading):
         key = reading.source, reading.device
@@ -36,8 +84,17 @@ class History:
         if any(data.get(flag) for flag in ("no_echo", "lid_open", "lid_closed")):
             fill = None
         with self.db:
-            self.db.execute("INSERT INTO readings VALUES (?, ?, ?, ?, ?, ?, ?)",
-                            (*key, timestamp, fill, data["battery_v"], reading.rssi, json.dumps(data)))
+            inserted = self.db.execute(
+                "INSERT OR IGNORE INTO readings (source, device, received_at, fill, battery, rssi, "
+                "decoded, name, fcnt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (*key, timestamp, fill, data["battery_v"], reading.rssi, json.dumps(data),
+                 reading.name, reading.fcnt),
+            ).rowcount
+            if not inserted:
+                return []
+            missing_after = self.missing_after(*key).total_seconds()
+            self.db.execute("UPDATE device_state SET name=?, missing_after_s=? WHERE source=? AND device=?",
+                            (reading.name, missing_after, *key))
             previous = self.db.execute(
                 "SELECT last_seen, full, low_battery FROM device_state WHERE source=? AND device=?", key
             ).fetchone()
@@ -47,25 +104,34 @@ class History:
             full = was_full if fill is None else fill >= self.full_threshold
             low = data.get("low_battery", was_low)
             self.db.execute("""
-                INSERT INTO device_state VALUES (?, ?, ?, ?, ?, 0)
+                INSERT INTO device_state
+                    (source, device, last_seen, full, low_battery, missing, name, missing_after_s)
+                VALUES (?, ?, ?, ?, ?, 0, ?, ?)
                 ON CONFLICT (source, device) DO UPDATE SET last_seen=excluded.last_seen,
                     full=excluded.full, low_battery=excluded.low_battery, missing=0
-            """, (*key, timestamp, full, bool(low)))
+            """, (*key, timestamp, full, bool(low), reading.name, missing_after))
             alerts = []
             if full and not was_full:
-                alerts.append(f"FULL on {reading.device} ({fill}%)")
+                alerts.append(f"FULL on {reading.name} ({fill}%)")
             if low and not was_low:
-                alerts.append(f"LOW BATTERY on {reading.device} ({data['battery_v']:.2f} V)")
+                alerts.append(f"LOW BATTERY on {reading.name} ({data['battery_v']:.2f} V)")
             return alerts
 
     def check_missing(self, now):
-        cutoff = (now.astimezone(timezone.utc) - self.missing_after).isoformat(timespec="microseconds")
+        now = now.astimezone(timezone.utc)
+        floor = self.missing_floor.total_seconds()
+        alerts = []
         with self.db:
-            missed = self.db.execute("""
-                UPDATE device_state SET missing=1 WHERE missing=0 AND last_seen <= ?
-                RETURNING device, last_seen
-            """, (cutoff,)).fetchall()
-        return [f"MISSING REPORTS from {device} (last seen {timestamp})" for device, timestamp in missed]
+            quiet = self.db.execute(
+                "SELECT source, device, COALESCE(name, device), last_seen, "
+                "MAX(COALESCE(missing_after_s, 0), ?) FROM device_state WHERE missing=0", (floor,)
+            ).fetchall()
+            for source, device, name, last_seen, missing_after in quiet:
+                if datetime.fromisoformat(last_seen) <= now - timedelta(seconds=missing_after):
+                    self.db.execute("UPDATE device_state SET missing=1 WHERE source=? AND device=?",
+                                    (source, device))
+                    alerts.append(f"MISSING REPORTS from {name} (last seen {last_seen})")
+        return alerts
 
 
 def plot_history(database, output):
@@ -73,24 +139,31 @@ def plot_history(database, output):
     from matplotlib.dates import DateFormatter
     from matplotlib.figure import Figure
 
-    series = {}
+    series, names = {}, {}
     with closing(sqlite3.connect(database)) as db:
-        for source, device, timestamp, fill in db.execute(
-            "SELECT source, device, received_at, fill FROM readings ORDER BY received_at"
+        with db:
+            migrate(db)
+        for source, device, name, timestamp, fill in db.execute(
+            "SELECT source, device, name, received_at, fill FROM readings ORDER BY received_at"
         ):
             series.setdefault((source, device), []).append(
                 (datetime.fromisoformat(timestamp), float("nan") if fill is None else fill)
             )
+            if name:
+                names[source, device] = name
     if not series:
         raise ValueError("history has no uplinks to plot")
     figure = Figure(figsize=(9, 4), layout="constrained")
     FigureCanvasAgg(figure)
     axis = figure.subplots()
+    labels = []
     for (source, device), points in series.items():
         times, fills = zip(*points)
-        axis.plot(times, fills, marker=".", label=f"{device} ({source})")
+        labels.append(f"{names.get((source, device), device)} ({source})")
+        axis.plot(times, fills, marker=".", label=labels[-1])
     axis.set(xlabel="Time (UTC)", ylabel="Fill (%)", ylim=(-2, 102))
     axis.xaxis.set_major_formatter(DateFormatter("%m-%d %H:%M"))
     axis.legend()
     axis.grid(alpha=0.25)
     figure.savefig(output)
+    return labels

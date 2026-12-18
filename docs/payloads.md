@@ -45,4 +45,6 @@ This table describes the original CubeCell prototype. Rev A keeps the first two 
 | 5 | `04 4C` | Rev A and kit prototype: set the distance to the closed lid in mm (this example sets 1100 mm). `00 00` turns the lid check off. |
 | 6 | `03 20` | Rev A and kit prototype: set the distance at which the bin counts as full, in mm (this example sets 800 mm). |
 
+To build these payloads in hex and base64, use `python server/downlink.py` ([examples](rev-a-board.md#setting-it-up-on-site)). It reproduces every row of this table.
+
 Rev A and the kit prototype save these settings to flash. The original CubeCell prototype accepts ports 3 and 4 but forgets those settings at reset.
