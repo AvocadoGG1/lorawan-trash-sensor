@@ -49,7 +49,7 @@
 // ------------------------------------------------------------- settings ----
 #define TX_INTERVAL_MIN      15    // normal uplink interval
 #define FULL_INTERVAL_MIN    5     // interval once the can is >= NEARLY_FULL_PCT
-#define LOWBAT_INTERVAL_MIN  60    // interval when the battery is low
+#define LOWBAT_INTERVAL_MIN  60    // low battery: at least this long
 #define LID_RETRY_SEC        60    // wait this long and retry if the lid is open
 #define LID_MAX_RETRIES      5     // then send anyway with the "lid open" flag
 
@@ -252,12 +252,15 @@ static void prepareTxFrame(uint8_t port, bool lidOpen)
   appData[7] = (uint16_t)t10 & 0xFF;
 
   // pick the next interval
-  if (flags & FLAG_LOW_BATT)
-    appTxDutyCycle = LOWBAT_INTERVAL_MIN * 60UL * 1000UL;
-  else if (fill != 0xFF && fill >= NEARLY_FULL_PCT)
-    appTxDutyCycle = FULL_INTERVAL_MIN * 60UL * 1000UL;
-  else
+  if (flags & FLAG_LOW_BATT) {
+    uint32_t lowBatMs = LOWBAT_INTERVAL_MIN * 60UL * 1000UL;
+    appTxDutyCycle = baseIntervalMs > lowBatMs ? baseIntervalMs : lowBatMs;
+  } else if (fill != 0xFF && fill >= NEARLY_FULL_PCT) {
+    uint32_t fullMs = FULL_INTERVAL_MIN * 60UL * 1000UL;
+    appTxDutyCycle = baseIntervalMs < fullMs ? baseIntervalMs : fullMs;
+  } else {
     appTxDutyCycle = baseIntervalMs;
+  }
 }
 
 // Called by the LoRaWAN stack when a downlink arrives.
