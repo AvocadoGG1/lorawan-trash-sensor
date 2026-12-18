@@ -100,12 +100,11 @@ The standard HC-SR04 Echo output uses 5 V logic. [Adafruit's sensor guide](https
 
 ## Supplied photo index
 
-The first five originals are under `.codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/bb597425-adbf-4cbb-8d59-b8d1e87738d3/`.
+The six supplied photos are in [`recovery/photos/`](recovery/photos/). EXIF data was stripped; the image data is unchanged.
 
-- `1-1153.jpg`: cover, hook-and-loop mounting, antenna stub.
-- `2-1154.jpg`: battery label and converter above obscured controller.
-- `3-1155.jpg`: rear of HC-SR04, wiring, RF connector and partially exposed controller.
-- `4-1156.jpg`: sensor face and labelled header.
-- `5-1159.jpg`: LoRa marking, antenna and USB opening.
-
-Additional photo: `.codex-remote-attachments/01a0e3a5-ab84-7f33-a5a9-24135ccb8685/9d6dce65-519e-41ef-9f66-6354c98bf97a/1-1158.jpg`: exposed CubeCell controller and display, supporting HTCC-AB02 identification.
+- [`cover-and-mount.jpg`](recovery/photos/cover-and-mount.jpg): cover, hook-and-loop mounting, antenna stub.
+- [`battery-label-and-converter.jpg`](recovery/photos/battery-label-and-converter.jpg): battery label and converter above obscured controller.
+- [`hc-sr04-rear-and-wiring.jpg`](recovery/photos/hc-sr04-rear-and-wiring.jpg): rear of HC-SR04, wiring, RF connector and partially exposed controller.
+- [`sensor-face-and-header.jpg`](recovery/photos/sensor-face-and-header.jpg): sensor face and labelled header.
+- [`lora-marking-and-usb.jpg`](recovery/photos/lora-marking-and-usb.jpg): LoRa marking, antenna and USB opening.
+- [`controller-and-display.jpg`](recovery/photos/controller-and-display.jpg): exposed CubeCell controller and display, supporting HTCC-AB02 identification.
