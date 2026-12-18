@@ -57,7 +57,9 @@ jobs:
           done
           exit 1
       - name: Compile
-        run: arduino-cli compile --fqbn "$FQBN" --output-dir dist/rev-a firmware/TrashSensorRAK3172
+        run: |
+          arduino-cli compile --fqbn "$FQBN" --output-dir dist/rev-a firmware/TrashSensorRAK3172
+          arduino-cli compile --fqbn "$FQBN" firmware/BenchTestRAK3172
       - name: Record which source and core built the binary
         run: |
           {

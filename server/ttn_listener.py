@@ -1,4 +1,4 @@
-"""Print live MQTT uplinks or replay saved JSON uplinks from disk."""
+"""Print live MQTT or HTTP uplinks, or replay saved JSON uplinks from disk."""
 
 import argparse
 import json
@@ -6,8 +6,10 @@ import os
 import queue
 import sqlite3
 import sys
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 if __package__:
@@ -24,6 +26,7 @@ class Reading:
     timestamp: datetime
     data: dict
     rssi: int | None
+    fcnt: int | None = None
 
 
 def parse_uplink(source, event):
@@ -35,6 +38,7 @@ def parse_uplink(source, event):
         timestamp, data = event["received_at"], up.get("decoded_payload")
         receivers = up.get("rx_metadata")
         port = up.get("f_port", 2)
+        fcnt = up.get("f_cnt")
     elif source == "chirpstack":
         ids = event["deviceInfo"]
         name = ids.get("deviceName")
@@ -42,6 +46,7 @@ def parse_uplink(source, event):
         timestamp, data = event["time"], event.get("object")
         receivers = event.get("rxInfo")
         port = event.get("fPort")
+        fcnt = event.get("fCnt")
     elif source == "helium":
         if event.get("type", "uplink") != "uplink":
             return None
@@ -54,6 +59,7 @@ def parse_uplink(source, event):
             data = json.loads(data)
         receivers = event.get("hotspots")
         port = event.get("port")
+        fcnt = event.get("fcnt")
     else:
         raise ValueError(f"unknown network: {source}")
 
@@ -70,11 +76,13 @@ def parse_uplink(source, event):
     for field in ("distance_mm", "fill_percent", "temperature_c"):
         if data.get(field) is not None and not isinstance(data[field], (int, float)):
             raise ValueError(f"invalid {field}")
+    if fcnt is not None and (not isinstance(fcnt, int) or isinstance(fcnt, bool)):
+        raise ValueError("invalid frame counter")
     if "distance_mm" not in data or "fill_percent" not in data:
         raise ValueError("missing distance or fill")
     rssi = [receiver["rssi"] for receiver in receivers or [] if isinstance(receiver.get("rssi"), int)]
     return Reading(source, device.lower(), name or device, timestamp.astimezone(timezone.utc),
-                   data, max(rssi, default=None))
+                   data, max(rssi, default=None), fcnt)
 
 
 def print_reading(reading):
@@ -94,6 +102,16 @@ def print_reading(reading):
     ):
         if data.get(flag):
             print(f"  {reading.name}: {message}")
+
+
+def post_alert(url, alert, timeout=10):
+    """POST one alert as JSON to a generic webhook. Off unless ALERT_WEBHOOK_URL is set."""
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("ALERT_WEBHOOK_URL must start with http:// or https://")
+    request = urllib.request.Request(url, data=json.dumps({"text": alert}).encode(),
+                                     headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout):
+        pass
 
 
 def mqtt_settings(source, env):
@@ -116,6 +134,45 @@ def mqtt_settings(source, env):
     if password and not user:
         raise ValueError("set MQTT_USER when using MQTT_PASSWORD")
     return host, port, topic, tls, user, password
+
+
+MAX_HTTP_BODY = 64 * 1024
+
+
+def make_http_server(host, port, process):
+    """HTTP receiver for LNS webhooks (e.g. Helium HTTP integration): POST one JSON uplink."""
+
+    class Receiver(BaseHTTPRequestHandler):
+        def do_POST(self):
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+                if not 0 < length <= MAX_HTTP_BODY:
+                    raise ValueError("body must be 1 byte to 64 KiB")
+                process(json.loads(self.rfile.read(length)))
+            except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
+                print(f"Skipping uplink: {error}", file=sys.stderr)
+                self.send_error(400, str(error))
+                return
+            self.send_response(204)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    return HTTPServer((host, port), Receiver)
+
+
+def serve_http(server, tick):
+    """Handle one request at a time so uplinks and alert checks never run concurrently."""
+    host, port = server.server_address[:2]
+    print(f"listening on http://{host}:{port}/", file=sys.stderr, flush=True)
+    server.timeout = 1
+    try:
+        while True:
+            server.handle_request()
+            tick(datetime.now(timezone.utc))
+    finally:
+        server.server_close()
 
 
 def listen(source, process, tick):
@@ -161,30 +218,41 @@ def main(argv=None):
     parser.add_argument("--db", type=Path, help="SQLite history path")
     parser.add_argument("--plot", type=Path, help="write a history chart and exit (requires --db)")
     parser.add_argument("--full-threshold", type=int, default=80)
-    parser.add_argument("--missing-minutes", type=int, default=150)
+    parser.add_argument("--missing-minutes", type=int, default=150,
+                        help="minimum quiet time before a MISSING REPORTS alert")
+    parser.add_argument("--missing-factor", type=float, default=2.5,
+                        help="alert after this many median reporting intervals if longer; 0 disables")
+    parser.add_argument("--http-port", type=int,
+                        help="receive uplinks as HTTP POSTs on this port instead of MQTT")
+    parser.add_argument("--http-host", default="127.0.0.1",
+                        help="address for --http-port (default 127.0.0.1, local only)")
     args = parser.parse_args(argv)
-    if not 1 <= args.full_threshold <= 100 or args.missing_minutes < 1:
-        parser.error("threshold must be 1–100 and missing minutes must be positive")
+    if not 1 <= args.full_threshold <= 100 or args.missing_minutes < 1 or args.missing_factor < 0:
+        parser.error("threshold must be 1–100, missing minutes positive and missing factor not negative")
     if (args.plot and not args.db) or (args.as_of and not args.replay):
         parser.error("--plot requires --db and --as-of requires --replay")
+    if args.http_port is not None and (args.replay or not 0 <= args.http_port <= 65535):
+        parser.error("--http-port must be 0–65535 and cannot be combined with --replay")
     history = None
+    webhook = os.environ.get("ALERT_WEBHOOK_URL")
 
     def emit(alerts):
         for alert in alerts:
             print(f"  !! {alert}")
+            if webhook:
+                try:
+                    post_alert(webhook, alert)
+                except (ValueError, OSError) as error:
+                    print(f"Alert webhook failed: {error}", file=sys.stderr)
 
     def tick(now):
-        if history:
-            emit(history.check_missing(now))
+        emit(history.check_missing(now))
 
     def process(event):
         reading = parse_uplink(args.source, event)
         if reading is not None:
             print_reading(reading)
-            if history:
-                emit(history.record(reading))
-            elif reading.data.get("low_battery"):
-                print(f"  !! LOW BATTERY on {reading.name} ({reading.data['battery_v']:.2f} V)")
+            emit(history.record(reading))
 
     try:
         if args.plot and not args.replay:
@@ -192,8 +260,9 @@ def main(argv=None):
                 parser.error("history database does not exist")
             plot_history(args.db, args.plot)
             return
-        if args.db:
-            history = History(args.db, args.full_threshold, args.missing_minutes)
+        # Without --db, alert state lives in memory and is lost on exit.
+        history = History(args.db or ":memory:", args.full_threshold, args.missing_minutes,
+                          args.missing_factor)
         if args.replay:
             for path in args.replay:
                 process(json.loads(path.read_text(encoding="utf-8")))
@@ -204,6 +273,8 @@ def main(argv=None):
                 tick(now)
             if args.plot:
                 plot_history(args.db, args.plot)
+        elif args.http_port is not None:
+            serve_http(make_http_server(args.http_host, args.http_port, process), tick)
         else:
             listen(args.source, process, tick)
     except KeyboardInterrupt:
