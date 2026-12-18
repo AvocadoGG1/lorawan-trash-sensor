@@ -21,7 +21,7 @@ What is still open:
 - Nothing has been built: no board ordered, no firmware run, no enclosure printed.
 - The unverified items in the ["Not yet verified" list](docs/rev-a-board.md#not-yet-verified). Of this file's list, the A02YYUW frame format is now confirmed against DFRobot's wiki and ten part numbers were looked up; the probe's wire colours and size are still unknown (DFRobot publishes them only as pictures).
 - The firmware adds one thing this file did not plan: downlink port 6 sets the distance at which the bin counts as full. A sensor that hangs above the bin cannot use the old fixed 100 mm.
-- Not implemented: rejoining after the network server loses the session. Uplinks are unconfirmed, so the node would not notice.
+- Lost-session detection and rejoin with LoRaWAN duty-cycle join back-off are now implemented in both `TrashSensorRAK3172` (periodic `LinkCheckReq`) and `TrashSensorHeltec` (periodic confirmed uplink) via shared `lorawan_link.h`, and rev A battery measurement now compensates for LDO dropout via `VREFINT` (`battery.h`). Both pass host unit tests (`tests/link_battery_test.cpp`) and still need bench verification on hardware.
 
 The board is machine-routed and no person has reviewed it. Have someone who has built boards look it over, and order a small prototype batch before anything larger.
 

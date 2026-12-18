@@ -17,6 +17,9 @@
  *   arduino-cli compile -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
  *
  * LoRaWAN: US915 sub-band 2, OTAA, class A, unconfirmed uplinks, ADR on.
+ * Join retries back off to stay inside the LoRaWAN join duty cycle, and a
+ * LinkCheckReq every LINK_CHECK_EVERY uplinks detects a lost session, after
+ * which the node joins again (lorawan_link.h).
  * Keys: either fill in the three OTAA_ lines below, or leave them at zero
  * and set the keys once over the J6 serial port (115200 baud):
  *   AT+DEVEUI=...   AT+APPEUI=...   AT+APPKEY=...   then ATZ
@@ -43,6 +46,8 @@
  */
 
 #include "measurement.h"
+#include "lorawan_link.h"
+#include "battery.h"
 
 // ------------------------------------------------------------ LoRaWAN ----
 // MSB first, exactly as the network console shows them. All zero = keep
@@ -53,7 +58,11 @@
                       0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }
 #define US915_SUBBAND_MASK  0x0002    // sub-band 2 (channels 8-15): Helium and most private gateways
 #define UPLINK_PORT         2
-#define JOIN_RETRY_MIN      10        // wait between join attempts while there is no network
+// Join retries back off (10 min, then hourly, then every 6 h; lorawan_link.h).
+// Every LINK_CHECK_EVERY uplinks one carries a LinkCheckReq; after
+// LINK_CHECK_MAX_MISSED unanswered checks in a row the node joins again.
+#define LINK_CHECK_EVERY       16     // 4 h at the 15 min interval
+#define LINK_CHECK_MAX_MISSED  3
 
 // ---------------------------------------------------------------- pins ----
 // Module pin use is listed in hardware/gen/design.py.
@@ -88,7 +97,16 @@
 #define SENSOR_ASSUMED_TEMP_C  20.0f
 
 #define TMP1075_ADDR         0x48
-#define VDD_MV               3300UL   // ADC reference = the 3.3 V rail
+#define VDD_NOMINAL_MV       3300UL   // used only if the VREFINT reading is unusable
+#define BATT_SAMPLES         4
+// RUI3 analogRead() passes the pin to udrv_adc_read(), which maps
+// UDRV_ADC_CHANNEL_VREFINT (254, udrv_adc.h) to ADC_CHANNEL_VREFINT
+// (rak-stm32-rui v4.3.0: cores/STM32WLE/component/udrv/adc/udrv_adc.h,
+// component/core/mcu/stm32wle5xx/uhal/uhal_adc.c).
+#define ADC_PIN_VREFINT      254
+// VREFINT_CAL: 12-bit VREFINT reading at VDDA = 3.3 V, 30 C, written by ST
+// (STM32CubeWL stm32wlxx_ll_adc.h, VREFINT_CAL_ADDR).
+#define VREFINT_CAL_ADDR     0x1FFF75AAUL
 
 // status flags (payload byte 5)
 #define FLAG_LOW_BATT    0x01
@@ -209,11 +227,25 @@ static bool measure(uint16_t &distMm, float &tempC)
 }
 
 // Battery voltage in mV: VBAT_SENSE is battery / 2 (1M + 1M, 100 nF).
+// The ADC reference is VDDA, which follows the battery down once the LDO
+// drops out, so VDDA is measured with VREFINT first (battery.h, issue #23).
 static uint16_t readBatteryMv()
 {
-  uint32_t sum = 0;
-  for (uint8_t i = 0; i < 4; i++) sum += analogRead(PIN_VBAT);
-  return (uint16_t)(sum * VDD_MV * 2 / (4UL * 4096UL));
+  uint32_t vref = 0, sense = 0;
+  for (uint8_t i = 0; i < BATT_SAMPLES; i++) {
+    vref += analogRead(ADC_PIN_VREFINT);
+    sense += analogRead(PIN_VBAT);
+  }
+  uint16_t cal = *(const volatile uint16_t *)VREFINT_CAL_ADDR;
+  uint32_t vdda = vddaFromVrefint(vref, BATT_SAMPLES, cal);
+  if (vdda == 0) {
+    Serial.printf("VREFINT unusable (sum %lu, cal %u), assuming VDDA %lu mV\r\n",
+                  (unsigned long)vref, cal, (unsigned long)VDD_NOMINAL_MV);
+    vdda = VDD_NOMINAL_MV;
+  }
+  uint16_t mv = batteryMvFromAdc(sense, BATT_SAMPLES, vdda);
+  Serial.printf("VDDA=%lu mV\r\n", (unsigned long)vdda);
+  return mv;
 }
 
 // The charger's PGOOD output is open drain, so it needs the pull-up while read.
@@ -246,20 +278,44 @@ static void armReportTimer()
   api.system.timer.start(RAK_TIMER_1, REPORT_DELAY_MS, NULL);
 }
 
+static JoinBackoff joinBackoff;
+static LinkMonitor linkMon(LINK_CHECK_EVERY, LINK_CHECK_MAX_MISSED);
+static bool needJoin = true;                   // cleared by onJoin() on success
+
+// One Join-request now. With auto-join off (2nd argument 0) RUI3 schedules no
+// retries of its own (service_lora_schedule_auto_join_retry() in RUI3's
+// service_lora.c returns early), so the last two arguments are unused. RUI3's
+// MAC also refuses a join that breaks the duty-cycle back-off
+// (LORAMAC_STATUS_DUTYCYCLE_RESTRICTED); the schedule below stays inside it.
+// cycle() runs again after the back-off delay and retries if still not joined;
+// onJoin() replaces that timer when the join succeeds.
 static void startJoin()
 {
-  // join now, 3 attempts 10 s apart; cycle() tries again later if they all fail
-  api.lorawan.join(1, 0, 10, 3);
+  needJoin = true;
+  uint32_t waitSec = joinBackoff.next();
+  if (!api.lorawan.join(1, 0, 10, 3)) Serial.println("join request refused");
+  Serial.printf("next join attempt in %lu min unless this one succeeds\r\n",
+                (unsigned long)(waitSec / 60));
+  armTimer(waitSec * 1000UL);
 }
 
 static void cycle(void *)
 {
-  if (!api.lorawan.njs.get()) {
+  if (needJoin || !api.lorawan.njs.get()) {
     Serial.println("not joined, trying again");
     startJoin();
-    armTimer(JOIN_RETRY_MIN * 60UL * 1000UL);
     return;
   }
+
+  bool linkCheck = linkMon.startUplink();
+  if (linkMon.lost()) {
+    Serial.printf("%u link checks unanswered, joining again\r\n", linkMon.missedChecks());
+    linkMon.reset();
+    joinBackoff.reset();
+    startJoin();
+    return;
+  }
+  if (linkCheck) api.lorawan.linkcheck.set(1);  // LinkCheckReq on the next uplink only
 
   digitalWrite(PIN_LED, HIGH);                 // short blink: a reading is starting
   delay(20);
@@ -307,7 +363,7 @@ static void cycle(void *)
 // Port 7: the result of the last downlink and the settings in use.
 static void sendSettingsReport(void *)
 {
-  if (!reportPending || !api.lorawan.njs.get()) return;
+  if (!reportPending || needJoin || !api.lorawan.njs.get()) return;
   if (!reports.take()) return;                 // daily allowance used up; retried after a reading
   uint8_t p[SETTINGS_REPORT_BYTES];
   encodeSettingsReport(p, cfg, lastDownlinkPort, lastDownlinkResult, intervalInUse);
@@ -321,7 +377,20 @@ static void sendSettingsReport(void *)
 static void onJoin(int32_t status)
 {
   Serial.printf("join %s\r\n", status == 0 ? "ok" : "failed");
-  if (status == 0) armTimer(2000);             // first reading right after joining
+  if (status != 0) return;                     // cycle() retries after the back-off delay
+  needJoin = false;
+  joinBackoff.reset();
+  linkMon.reset();
+  armTimer(2000);                              // first reading right after joining
+}
+
+// State 0 = the network answered the LinkCheckReq; anything else (including a
+// failed uplink) is a failure. RUI3 docs: AT+LINKCHECK, registerLinkCheckCallback().
+static void onLinkCheck(SERVICE_LORA_LINKCHECK_T *d)
+{
+  Serial.printf("link check state %u, %u gateway(s)\r\n", d->State, d->NbGateways);
+  if (d->State == 0) linkMon.answered();
+  else linkMon.failed();
 }
 
 static void onSend(int32_t status)
@@ -391,11 +460,11 @@ void setup()
   api.lorawan.registerRecvCallback(onDownlink);
   api.lorawan.registerJoinCallback(onJoin);
   api.lorawan.registerSendCallback(onSend);
+  api.lorawan.registerLinkCheckCallback(onLinkCheck);
 
   api.system.timer.create(RAK_TIMER_0, (RAK_TIMER_HANDLER)cycle, RAK_TIMER_ONESHOT);
   api.system.timer.create(RAK_TIMER_1, (RAK_TIMER_HANDLER)sendSettingsReport, RAK_TIMER_ONESHOT);
-  startJoin();
-  armTimer(JOIN_RETRY_MIN * 60UL * 1000UL);    // replaced by onJoin() when the join succeeds
+  startJoin();                                 // arms the retry timer; onJoin() replaces it
   digitalWrite(PIN_LED, LOW);
 }
 

@@ -35,6 +35,7 @@
 #include "Arduino.h"
 #include "measurement.h"
 #include "hcsr04.h"
+#include "lorawan_link.h"
 
 // The CubeCell LoRaWAN library already creates the on-board OLED object.
 #if defined(CubeCell_BoardPlus)
@@ -109,12 +110,24 @@ uint32_t appTxDutyCycle = TX_INTERVAL_MIN * 60UL * 1000UL;
 bool overTheAirActivation = LORAWAN_NETMODE;
 bool loraWanAdr = LORAWAN_ADR;
 bool keepNet = LORAWAN_NET_RESERVE;
-// Always unconfirmed, whatever the LORAWAN_UPLINKMODE menu says: a confirmed
-// uplink asks the network for an ACK every reading and retries without one,
-// far past The Things Network's limit of 10 downlinks a day.
+// Default to unconfirmed uplinks regardless of the LORAWAN_UPLINKMODE menu;
+// LinkMonitor temporarily requests an ACK once every LINK_CHECK_EVERY uplinks
+// (single trial) to detect a lost session.
 bool isTxConfirmed = false;
 uint8_t appPort = 2;
-uint8_t confirmedNbTrials = 4;
+uint8_t confirmedNbTrials = 1;        // one attempt per confirmed link check; LinkMonitor counts misses
+
+// Join retries back off (10 min, then hourly, then every 6 h; lorawan_link.h).
+// Every LINK_CHECK_EVERY uplinks one is sent confirmed; after
+// LINK_CHECK_MAX_MISSED unanswered checks in a row the node joins again.
+#define LINK_CHECK_EVERY       16     // 4 h at the 15 min interval
+#define LINK_CHECK_MAX_MISSED  3
+
+static JoinBackoff joinBackoff;
+static LinkMonitor linkMon(LINK_CHECK_EVERY, LINK_CHECK_MAX_MISSED);
+
+extern LoRaMacPrimitives_t LoRaMacPrimitive;
+static void (*origMlmeConfirm)(MlmeConfirm_t *) = NULL;
 
 // The LoRaWAN library flashes the RGB LED on every transmission when built with
 // LORAWAN_RGB=ACTIVE (the core's default). That wastes battery, so refuse to build.
@@ -410,6 +423,46 @@ static bool bookReport()
   return true;
 }
 
+// --------------------------------------------------------- LoRaWAN link ----
+static bool isNetworkJoined()
+{
+  MibRequestConfirm_t mibReq;
+  mibReq.Type = MIB_NETWORK_JOINED;
+  return LoRaMacMibGetRequestConfirm(&mibReq) == LORAMAC_STATUS_OK && mibReq.Param.IsNetworkJoined;
+}
+
+// Wraps CubeCell's MlmeConfirm() so failed joins use our duty-cycle back-off
+// instead of LoRaWan_APP.cpp's fixed 30 s retry timer.
+static void onMlmeConfirm(MlmeConfirm_t *mlmeConfirm)
+{
+  if (origMlmeConfirm) origMlmeConfirm(mlmeConfirm);
+  if (mlmeConfirm->MlmeRequest != MLME_JOIN) return;
+
+  if (mlmeConfirm->Status == LORAMAC_EVENT_INFO_STATUS_OK) {
+    joinBackoff.reset();
+    linkMon.reset();
+  } else {
+    uint32_t waitSec = joinBackoff.next();
+    Serial.printf("join backoff: next attempt in %lu min\r\n", (unsigned long)(waitSec / 60));
+    LoRaWAN.cycle(waitSec * 1000UL);
+  }
+}
+
+static void installJoinHook()
+{
+  if (LoRaMacPrimitive.MacMlmeConfirm && LoRaMacPrimitive.MacMlmeConfirm != onMlmeConfirm) {
+    origMlmeConfirm = LoRaMacPrimitive.MacMlmeConfirm;
+    LoRaMacPrimitive.MacMlmeConfirm = onMlmeConfirm;
+  }
+}
+
+// Called by the LoRaWAN stack when a confirmed uplink is acknowledged.
+void downLinkAckHandle()
+{
+  Serial.println("link check ack");
+  linkMon.answered();
+}
+
 // Called by the LoRaWAN stack when a downlink arrives.
 void downLinkDataHandle(McpsIndication_t *d)
 {
@@ -439,6 +492,7 @@ void setup()
   installMode();
   deviceState = DEVICE_STATE_INIT;
   LoRaWAN.ifskipjoin();
+  installJoinHook();
 }
 
 void loop()
@@ -450,6 +504,7 @@ void loop()
 #endif
       printDevParam();
       LoRaWAN.init(loraWanClass, loraWanRegion);
+      installJoinHook();
       deviceState = DEVICE_STATE_JOIN;
       break;
 
@@ -457,22 +512,51 @@ void loop()
       LoRaWAN.join();
       break;
 
-    case DEVICE_STATE_SEND:
+    case DEVICE_STATE_SEND: {
       sentReport = reportDue;
       reportDue = false;
-      if (sentReport) prepareSettingsReport();
-      else            prepareTxFrame();
+      if (sentReport) {
+        isTxConfirmed = false;
+        prepareSettingsReport();
+      } else {
+        bool check = false;
+        if (overTheAirActivation) {
+          check = linkMon.startUplink();
+          if (linkMon.lost()) {
+            Serial.printf("%u link checks unanswered, joining again\r\n", linkMon.missedChecks());
+            linkMon.reset();
+            joinBackoff.reset();
+            MibRequestConfirm_t mibReq;
+            mibReq.Type = MIB_NETWORK_JOINED;
+            mibReq.Param.IsNetworkJoined = false;
+            LoRaMacMibSetRequestConfirm(&mibReq);
+            deviceState = DEVICE_STATE_JOIN;
+            break;
+          }
+        }
+        isTxConfirmed = check;
+        prepareTxFrame();
+      }
       LoRaWAN.send();
+      isTxConfirmed = false;
       deviceState = DEVICE_STATE_CYCLE;
       break;
+    }
 
     case DEVICE_STATE_CYCLE:
-      if (!sentReport) reports.elapsed(intervalInUse);
-      if (bookReport())
-        txDutyCycleTime = REPORT_DELAY_MS;        // settings report, then the normal interval
-      else
-        txDutyCycleTime = appTxDutyCycle + randr(0, APP_TX_DUTYCYCLE_RND);
-      LoRaWAN.cycle(txDutyCycleTime);
+      if (overTheAirActivation && !isNetworkJoined()) {
+        uint32_t waitSec = joinBackoff.next();
+        Serial.printf("join request refused, next attempt in %lu min\r\n",
+                      (unsigned long)(waitSec / 60));
+        LoRaWAN.cycle(waitSec * 1000UL);
+      } else {
+        if (!sentReport) reports.elapsed(intervalInUse);
+        if (bookReport())
+          txDutyCycleTime = REPORT_DELAY_MS;        // settings report, then the normal interval
+        else
+          txDutyCycleTime = appTxDutyCycle + randr(0, APP_TX_DUTYCYCLE_RND);
+        LoRaWAN.cycle(txDutyCycleTime);
+      }
       deviceState = DEVICE_STATE_SLEEP;
       break;
 

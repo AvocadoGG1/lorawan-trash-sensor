@@ -126,6 +126,8 @@ g++ -std=c++11 -Wall -Wextra -Werror tests/measurement_test.cpp -o measurement_t
 ./measurement_test
 g++ -std=c++11 -Wall -Wextra -Werror tests/hcsr04_test.cpp -o hcsr04_test
 ./hcsr04_test
+g++ -std=c++11 -Wall -Wextra -Werror tests/link_battery_test.cpp -o link_battery_test
+./link_battery_test
 g++ -std=c++11 -Wall -Wextra -Werror local-display/tests/local_sensor_test.cpp -o local_sensor_test
 ./local_sensor_test
 g++ -std=c++11 -Wall -Wextra -Werror local-display/tests/device_logic_test.cpp -o device_logic_test
