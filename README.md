@@ -144,6 +144,7 @@ GitHub Actions runs the same tests and compiles the rev A and kit firmware.
 | [Uplink and downlinks](docs/payloads.md) | The message format and remote settings |
 | [Seeing the data](docs/data-listener.md) | Running the listener, saving history and alerts |
 | [Pilot review](docs/pilot-review.md) | Open problems and test checklists |
+| [Test procedures](docs/test-procedures/README.md) | Step-by-step runbooks and results tables for the hardware tests |
 | [Handoff notes](HANDOFF.md) | Design decisions and how the board files are generated |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
