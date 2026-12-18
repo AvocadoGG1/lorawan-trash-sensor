@@ -9,8 +9,9 @@
  *   4. releases the sensor UART and I2C pins and switches the rail off
  *   5. reads the battery voltage and whether USB or solar power is present
  *   6. sends distance, fill %, battery, temperature and status flags
- *   7. picks the next interval (faster when nearly full, slower on low
- *      battery) and sleeps
+ *   7. picks the next interval (faster when nearly full, never faster on
+ *      low battery, never so fast that the daily airtime budget is exceeded)
+ *      and sleeps
  *
  * Build:
  *   arduino-cli compile -b rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
@@ -31,10 +32,14 @@
  *   [6..7] temperature   (int16 BE, 0.1 C)
  *
  * Downlinks, 2 bytes big-endian each. They are saved to flash.
- *   port 3  uplink interval in minutes (1-1440)
- *   port 4  distance to the bottom of the empty bin, mm
+ *   port 3  uplink interval in minutes (5-1440)
+ *   port 4  distance to the bottom of the empty bin, mm; or 4 bytes:
+ *           empty then full, checked together
  *   port 5  distance to the closed lid, mm (0 = lid check off)
  *   port 6  distance at which the bin counts as 100 % full, mm
+ * After a downlink, and once after joining, the node sends a settings report
+ * on port 7: the result of the last downlink and the settings in use
+ * (layout in measurement.h, docs/payloads.md).
  */
 
 #include "measurement.h"
@@ -63,9 +68,8 @@
 
 // ------------------------------------------------------------- settings ----
 #define TX_INTERVAL_MIN      15       // normal uplink interval
-#define FULL_INTERVAL_MIN    5        // interval once the bin is >= NEARLY_FULL_PCT
-#define LOWBAT_INTERVAL_MIN  60       // interval when the battery is low
-#define NEARLY_FULL_PCT      80
+// FULL_INTERVAL_MIN, LOWBAT_INTERVAL_MIN and the airtime budget: measurement.h
+#define REPORT_DELAY_MS      30000UL  // downlink -> settings report
 #define LOW_BATT_MV          3500
 
 #define EMPTY_DEPTH_MM       900      // sensor to the bottom of the empty bin
@@ -229,6 +233,19 @@ static void armTimer(uint32_t ms)
   api.system.timer.start(RAK_TIMER_0, ms, NULL);
 }
 
+// settings report (port 7) state
+static uint8_t lastDownlinkPort = 0;
+static uint8_t lastDownlinkResult = DL_NONE;
+static bool reportPending = true;              // one report after joining
+static ReportLimiter reports;
+static uint16_t intervalInUse = TX_INTERVAL_MIN;
+
+static void armReportTimer()
+{
+  api.system.timer.stop(RAK_TIMER_1);
+  api.system.timer.start(RAK_TIMER_1, REPORT_DELAY_MS, NULL);
+}
+
 static void startJoin()
 {
   // join now, 3 attempts 10 s apart; cycle() tries again later if they all fail
@@ -281,12 +298,23 @@ static void cycle(void *)
     Serial.println("send failed");
 
   // pick the next interval
-  uint32_t minutes = cfg.intervalMin;
-  if (flags & FLAG_LOW_BATT)
-    minutes = LOWBAT_INTERVAL_MIN;
-  else if (fill != UNKNOWN_FILL && fill >= NEARLY_FULL_PCT)
-    minutes = FULL_INTERVAL_MIN;
-  armTimer(minutes * 60UL * 1000UL);
+  intervalInUse = nextIntervalMin(flags & FLAG_LOW_BATT, fill, cfg.intervalMin, api.lorawan.dr.get());
+  reports.elapsed(intervalInUse);
+  if (reportPending) armReportTimer();
+  armTimer(intervalInUse * 60UL * 1000UL);
+}
+
+// Port 7: the result of the last downlink and the settings in use.
+static void sendSettingsReport(void *)
+{
+  if (!reportPending || !api.lorawan.njs.get()) return;
+  if (!reports.take()) return;                 // daily allowance used up; retried after a reading
+  uint8_t p[SETTINGS_REPORT_BYTES];
+  encodeSettingsReport(p, cfg, lastDownlinkPort, lastDownlinkResult, intervalInUse);
+  if (api.lorawan.send(sizeof(p), p, SETTINGS_REPORT_PORT, false))
+    reportPending = false;
+  else
+    Serial.println("settings report failed, retrying after the next reading");
 }
 
 // ----------------------------------------------------------- callbacks ----
@@ -301,35 +329,18 @@ static void onSend(int32_t status)
   if (status != RAK_LORAMAC_STATUS_OK) Serial.printf("uplink status %d\r\n", (int)status);
 }
 
+// Checks and applies the setting (measurement.h), then reports the result
+// and the active settings on port 7.
 static void onDownlink(SERVICE_LORA_RECEIVE_T *d)
 {
-  if (d->BufferSize < 2) return;
-  uint16_t v = ((uint16_t)d->Buffer[0] << 8) | d->Buffer[1];
-  switch (d->Port) {
-    case 3:
-      if (v < 1 || v > 1440) return;
-      cfg.intervalMin = v;
-      Serial.printf("interval -> %u min\r\n", v);
-      break;
-    case 4:
-      if (v <= cfg.fullMm || v >= 5000) return;
-      cfg.emptyMm = v;
-      Serial.printf("empty depth -> %u mm\r\n", v);
-      break;
-    case 5:
-      if (v != 0 && (v < SENSOR_MIN_MM || v > SENSOR_MAX_MM)) return;
-      cfg.lidMm = v;
-      Serial.printf("lid distance -> %u mm\r\n", v);
-      break;
-    case 6:
-      if (v < SENSOR_MIN_MM || v >= cfg.emptyMm) return;
-      cfg.fullMm = v;
-      Serial.printf("full depth -> %u mm\r\n", v);
-      break;
-    default:
-      return;
-  }
-  saveSettings();
+  if (d->Port == 0 || d->BufferSize == 0) return;   // MAC commands only
+  uint8_t result = applyDownlink(cfg, d->Port, d->Buffer, d->BufferSize);
+  Serial.printf("downlink port %u: %s\r\n", d->Port, downlinkResultText(result));
+  if (result == DL_OK) saveSettings();
+  lastDownlinkPort = d->Port;
+  lastDownlinkResult = result;
+  reportPending = true;
+  armReportTimer();
 }
 
 // ---------------------------------------------------------------- main ----
@@ -382,6 +393,7 @@ void setup()
   api.lorawan.registerSendCallback(onSend);
 
   api.system.timer.create(RAK_TIMER_0, (RAK_TIMER_HANDLER)cycle, RAK_TIMER_ONESHOT);
+  api.system.timer.create(RAK_TIMER_1, (RAK_TIMER_HANDLER)sendSettingsReport, RAK_TIMER_ONESHOT);
   startJoin();
   armTimer(JOIN_RETRY_MIN * 60UL * 1000UL);    // replaced by onJoin() when the join succeeds
   digitalWrite(PIN_LED, LOW);
