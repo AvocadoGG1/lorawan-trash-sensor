@@ -13,7 +13,7 @@ Written 2026-11-11 so the work can continue on another machine. Everything descr
 | Board layout | Done. Placed and routed by `hardware/gen/gen_pcb.py`. KiCad 10.0.8 DRC with schematic parity on the committed board: 0 errors, 0 warnings, 0 unconnected. The board was not re-routed on the second machine. |
 | Manufacturing files | Done. `hardware/gen/export.py` writes them to `hardware/fab/`. |
 | Enclosure v3 | Done, not printed. `enclosure/v3/`. The board's KiCad 3D model was checked against the box mesh: nothing collides, 8.2 mm between the tallest part and the lid, 9.7 mm of SMA connector outside the floor. The check found that the SMA connector body is 1.67 mm tall, not 1.58, and the floor boss was lowered to match. |
-| Firmware for the new board | Done, never run on hardware. `firmware/TrashSensorRAK3172/`, built with RAK's RUI3 core 4.3.0 into `firmware/bin/` (82 % of flash). The frame parser and the fill calculation pass a test on a PC. The old CubeCell sketch in `firmware/TrashSensor/` is untouched. |
+| Firmware for the new board | Done, never run on hardware. `firmware/TrashSensorRAK3172/`, built with RAK's RUI3 core 4.3.0 (82 % of flash). CI compiles it on every push and uploads the `.bin`, `.hex` and a `BUILD.txt` naming the source commit as the `rev-a-firmware` artifact; binaries are no longer committed (see [Flashing](docs/rev-a-board.md#flashing)). The frame parser and the fill calculation pass a test on a PC. The old CubeCell sketch in `firmware/TrashSensor/` is untouched. |
 | Decoder, listener, README | Done. |
 
 What is still open:
@@ -193,7 +193,7 @@ New sketch `firmware/TrashSensorRAK3172/`, written for RAK's RUI3 Arduino core.
 - Lid check: a reading within a tolerance of the stored lid distance counts as "lid closed". A bin heaped exactly to lid height will be misread as closed. Say so in the README.
 - Temperature correction scales the sensor's distance by the ratio of sound speeds. The temperature the A02YYUW assumes internally is unknown; state the assumption.
 - Keep the old behaviours: low-battery flag below 3.5 V and hourly reports, 5-minute reports at 80 % full.
-- Compile with arduino-cli and copy the `.bin` and `.hex` to `firmware/bin/` (`build/` is git-ignored). If the core cannot be installed, deliver the source and say plainly that no binary was built.
+- Compile with arduino-cli. (Originally the `.bin` and `.hex` were copied to `firmware/bin/`; they went stale against the source, so CI now builds them and publishes them as the `rev-a-firmware` artifact with a `BUILD.txt` recording the commit.) If the core cannot be installed, deliver the source and say plainly that no binary was built.
 - Update `firmware/ttn_decoder.js` and `server/ttn_listener.py` for the two new flag bits.
 
 ### 4. README (small)

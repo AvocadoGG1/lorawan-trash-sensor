@@ -69,7 +69,7 @@ This is the earlier generation: a rebuild of the original green sensor that sat 
 1. Install the CubeCell core in the Arduino IDE. Add the board manager URL
    `https://github.com/HelTecAutomation/CubeCell-Arduino/releases/download/V1.5.0/package_CubeCell_index.json`,
    then install **CubeCell Development Framework**.
-2. Choose **Tools → Board → CubeCell-Board Plus (HTCC-AB02)**, and set **LORAWAN_REGION** to your region (US915, EU868, etc.).
+2. Choose **Tools → Board → CubeCell-Board Plus (HTCC-AB02)**, set **LORAWAN_REGION** to your region (US915, EU868, etc.), **LORAWAN_UPLINKMODE** to UNCONFIRMED and **LORAWAN_RGB** to DEACTIVE.
 3. Create a device in The Things Network (or Helium/ChirpStack): LoRaWAN 1.0.2, OTAA. Copy the DevEUI, JoinEUI/AppEUI and AppKey (MSB) into the sketch.
 4. Set `EMPTY_DEPTH_MM` to the distance from the sensor to the bottom of your empty can.
 5. Upload. The serial monitor at 115200 prints each reading.
@@ -77,7 +77,7 @@ This is the earlier generation: a rebuild of the original green sensor that sat 
 The same compile from the command line:
 
 ```bash
-arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9" firmware/TrashSensor
+arduino-cli compile -b "CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0" firmware/TrashSensor
 ```
 
-(`LORAWAN_REGION=9` is US915 and `6` is EU868.)
+(`LORAWAN_REGION=9` is US915 and `6` is EU868. `LORAWAN_UPLINKMODE=1` is unconfirmed uplinks and `LORAWAN_RGB=0` turns the RGB LED off; the core defaults to confirmed and LED on.)

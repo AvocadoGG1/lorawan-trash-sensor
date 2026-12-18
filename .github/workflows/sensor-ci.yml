@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RAK_INDEX: https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_com_rui_index.json
+      FQBN: rak_rui:stm32:WisDuoRAK3172EvaluationBoard
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/setup-arduino-cli@v2
@@ -55,16 +56,63 @@ jobs:
             sleep 20
           done
           exit 1
-      - run: arduino-cli compile --fqbn rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
+      - name: Compile
+        run: arduino-cli compile --fqbn "$FQBN" --output-dir dist/rev-a firmware/TrashSensorRAK3172
+      - name: Record which source and core built the binary
+        run: |
+          {
+            echo "source_commit: $GITHUB_SHA"
+            echo "source_ref: $GITHUB_REF"
+            echo "core: rak_rui:stm32@4.3.0"
+            echo "fqbn: $FQBN"
+            echo "arduino_cli: $(arduino-cli version)"
+            echo "built_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "workflow_run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "sha256:"
+            (cd dist/rev-a && sha256sum TrashSensorRAK3172.ino.bin TrashSensorRAK3172.ino.hex)
+          } > dist/rev-a/BUILD.txt
+          cat dist/rev-a/BUILD.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rev-a-firmware
+          path: |
+            dist/rev-a/TrashSensorRAK3172.ino.bin
+            dist/rev-a/TrashSensorRAK3172.ino.hex
+            dist/rev-a/BUILD.txt
+          if-no-files-found: error
+          retention-days: 90
 
-  heltec-firmware:
+  cubecell-firmware:
     runs-on: ubuntu-latest
     env:
       CUBECELL_INDEX: https://github.com/HelTecAutomation/CubeCell-Arduino/releases/download/V1.5.0/package_CubeCell_index.json
     strategy:
       fail-fast: false
       matrix:
-        board: [CubeCell-BoardPlus, CubeCell-GPS, CubeCell-Board]
+        include:
+          # LoRaWAN sketches: unconfirmed uplinks (LORAWAN_UPLINKMODE=1) and
+          # RGB LED off (LORAWAN_RGB=0); the core defaults to confirmed and on.
+          - sketch: firmware/TrashSensorHeltec
+            fqbn: CubeCell:CubeCell:CubeCell-GPS:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0
+            lorawan: true
+          - sketch: firmware/TrashSensorHeltec
+            fqbn: CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0
+            lorawan: true
+          - sketch: firmware/TrashSensorHeltec
+            fqbn: CubeCell:CubeCell:CubeCell-Board:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0
+            lorawan: true
+          - sketch: firmware/TrashSensor
+            fqbn: CubeCell:CubeCell:CubeCell-BoardPlus:LORAWAN_REGION=9,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0
+            lorawan: true
+          # Local-display sketches (no LoRaWAN), as in local-display/LOCAL_BUILD_GUIDE.md.
+          - sketch: local-display/firmware/LocalFillSensor
+            fqbn: CubeCell:CubeCell:CubeCell-BoardPlus
+            lorawan: false
+          - sketch: local-display/firmware/PhotoReference
+            fqbn: CubeCell:CubeCell:CubeCell-BoardPlus
+            lorawan: false
+    name: cubecell (${{ matrix.sketch }}, ${{ matrix.fqbn }})
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/setup-arduino-cli@v2
@@ -78,4 +126,17 @@ jobs:
             sleep 20
           done
           exit 1
-      - run: arduino-cli compile --fqbn "CubeCell:CubeCell:${{ matrix.board }}:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1" firmware/TrashSensorHeltec
+      - name: Compile
+        run: arduino-cli compile -v --fqbn "${{ matrix.fqbn }}" --build-path "$RUNNER_TEMP/build" "${{ matrix.sketch }}" 2>&1 | tee "$RUNNER_TEMP/compile.log"
+        shell: bash -o pipefail {0}
+      - name: LoRaWAN build uses unconfirmed uplinks and the RGB LED off
+        if: matrix.lorawan
+        run: |
+          log="$RUNNER_TEMP/compile.log"
+          grep -q -- '-DLORAWAN_UPLINKMODE=false' "$log" || { echo "::error::not built with LORAWAN_UPLINKMODE=false"; exit 1; }
+          grep -q -- '-DLoraWan_RGB=0' "$log" || { echo "::error::not built with LoraWan_RGB=0"; exit 1; }
+          if grep -q -e '-DLORAWAN_UPLINKMODE=true' -e '-DLoraWan_RGB=1' "$log"; then
+            echo "::error::confirmed uplinks or RGB LED enabled in the compile flags"; exit 1
+          fi
+          grep -Eq '^bool isTxConfirmed = false;' "${{ matrix.sketch }}"/*.ino || { echo "::error::sketch must set isTxConfirmed = false"; exit 1; }
+          echo "Compile flags: -DLORAWAN_UPLINKMODE=false -DLoraWan_RGB=0"

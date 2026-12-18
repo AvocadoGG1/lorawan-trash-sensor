@@ -54,16 +54,18 @@ The renders are on [the kit sheet](../../docs/kit/kit-prototype.png).
 ## Build and upload
 
 ```bash
-arduino-cli compile -b "CubeCell:CubeCell:CubeCell-GPS:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1" --build-path build/heltec firmware/TrashSensorHeltec
-arduino-cli upload  -b "CubeCell:CubeCell:CubeCell-GPS:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1" --build-path build/heltec -p COM7 firmware/TrashSensorHeltec
+arduino-cli compile -b "CubeCell:CubeCell:CubeCell-GPS:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0" --build-path build/heltec firmware/TrashSensorHeltec
+arduino-cli upload  -b "CubeCell:CubeCell:CubeCell-GPS:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1,LORAWAN_UPLINKMODE=1,LORAWAN_RGB=0" --build-path build/heltec -p COM7 firmware/TrashSensorHeltec
 ```
 
 - `LORAWAN_REGION=9` is US915.
 - `LORAWAN_AT_SUPPORT=1` turns the AT commands **off**, so the serial port takes the setup commands below.
+- `LORAWAN_UPLINKMODE=1` selects unconfirmed uplinks. The core defaults to confirmed, which asks for an ACK on every reading; the sketch sets `isTxConfirmed = false` anyway.
+- `LORAWAN_RGB=0` turns the RGB LED off. The core defaults to on, which flashes on every transmission and drains the battery, so the sketch refuses to build with it on.
 - Replace `COM7` with the board's port (`arduino-cli board list`).
 - For the AB01 use `CubeCell-Board`; for a plain AB02 use `CubeCell-BoardPlus`.
 
-In the Arduino IDE, pick "CubeCell-GPS (HTCC-AB02S)", set LORAWAN_REGION to REGION_US915 and LORAWAN_AT_SUPPORT to OFF.
+In the Arduino IDE, pick "CubeCell-GPS (HTCC-AB02S)", set LORAWAN_REGION to REGION_US915, LORAWAN_AT_SUPPORT to OFF, LORAWAN_UPLINKMODE to UNCONFIRMED and LORAWAN_RGB to DEACTIVE.
 
 ## Setup mode: setting it up at the bin
 
