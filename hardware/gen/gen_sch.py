@@ -221,7 +221,9 @@ GROUP_NOTES = {
     "Charger and power path": "EN2=0, EN1=1 while an input is present: 500 mA input limit with input-voltage DPM (lets a small panel work).\n"
                               "ISET 1k8 -> 494 mA charge. TMR to GND disables the safety timers (remove R7 for the defaults).\n"
                               "TH1 stops charging below about 0 C and above about 50 C.",
-    "Battery": "1S Li-ion pack with its own protection PCB. Q1 blocks a reversed plug.",
+    "Battery": "1S Li-ion pack with its own protection PCB. J3: 1 = -, 2 = +.\n"
+               "Q1 blocks a reversed plug only with no USB or solar input.\n"
+               "Open issue, see docs/revA-review.md.",
     "3.3 V regulator": "Fed from the charger's OUT rail (battery, or 4.4 V when charging).",
     "MCU and radio": "RAK3172 with RUI3. RF pin -> 0R / pi-pads -> SMA. VBAT/2 on PB3 (ADC). PA8 switches the sensor rail.",
     "Sensor power and connector": "Everything outside the enclosure runs from +3V3_SW, which is off while the node sleeps.",

@@ -1,19 +1,37 @@
 import copy
 import json
+import os
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
+from contextlib import closing
 from datetime import timedelta, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from server.history import History
-from server.ttn_listener import mqtt_settings, parse_uplink
+from server.history import History, plot_history
+from server.ttn_listener import make_http_server, mqtt_settings, parse_uplink, post_alert
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
 LISTENER = FIXTURES.parents[1] / "server" / "ttn_listener.py"
+
+
+PILOT = sorted(str(path) for path in (FIXTURES / "pilot").glob("*.json"))
+
+
+def run_listener(*args, env=None):
+    return subprocess.run([sys.executable, str(LISTENER), *args],
+                          capture_output=True, text=True, check=True, env=env).stdout
+
+
+def alerts_in(output):
+    return [line.strip()[3:] for line in output.splitlines() if "!!" in line]
 
 
 def fixture(source):
@@ -76,7 +94,7 @@ class ListenerTests(unittest.TestCase):
                 self.assertEqual(len(record(1, fill_percent=90, low_battery=True)), 2)
                 self.assertEqual(record(2, fill_percent=None, lid_closed=True), [])
                 self.assertEqual(record(3, fill_percent=95, low_battery=True), [])
-                self.assertEqual(record(2, fill_percent=0, low_battery=False), [])
+                self.assertEqual(record(2.5, fill_percent=0, low_battery=False), [])
                 late = reading.timestamp + timedelta(minutes=63)
                 self.assertEqual(len(history.check_missing(late.astimezone(timezone(timedelta(hours=-8))))), 1)
                 self.assertEqual(history.check_missing(late), [])
@@ -108,3 +126,201 @@ class ListenerTests(unittest.TestCase):
                 self.assertIn(alert, result.stdout)
             self.assertTrue(db_path.is_file())
             self.assertTrue(chart.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+
+    def test_saved_pilot_uplinks_replay_to_history_chart_and_alerts(self):
+        received = []
+
+        class Webhook(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                self.send_response(204)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Webhook)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        samples = sorted(str(path) for path in (FIXTURES / "pilot").glob("*.json"))
+        env = dict(os.environ)
+        env.pop("ALERT_WEBHOOK_URL", None)
+        try:
+            for webhook in (None, f"http://127.0.0.1:{server.server_port}/alerts"):
+                with self.subTest(webhook=webhook), tempfile.TemporaryDirectory() as directory:
+                    if webhook:
+                        env["ALERT_WEBHOOK_URL"] = webhook
+                    db_path = Path(directory) / "pilot.db"
+                    chart = Path(directory) / "pilot.png"
+                    result = subprocess.run(
+                        [sys.executable, str(LISTENER), "--source", "chirpstack", "--replay", *samples,
+                         "--db", str(db_path), "--plot", str(chart), "--as-of", "2026-11-27T15:30:00Z"],
+                        capture_output=True, text=True, check=True, env=env,
+                    )
+                    alerts = [line.strip()[3:] for line in result.stdout.splitlines() if "!!" in line]
+                    self.assertEqual([alert.split(" ")[0] for alert in alerts], ["FULL", "LOW", "MISSING"])
+                    with closing(sqlite3.connect(db_path)) as saved:
+                        rows = saved.execute("SELECT fill FROM readings ORDER BY received_at").fetchall()
+                    self.assertEqual(rows, [(50,), (85,), (90,)])
+                    self.assertTrue(chart.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+                    self.assertEqual(received, [{"text": alert} for alert in alerts] if webhook else [])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_webhook_rejects_non_http_urls(self):
+        with self.assertRaises(ValueError):
+            post_alert("file:///etc/passwd", "FULL on test")
+
+
+class FollowUpTests(unittest.TestCase):
+    def test_alerts_and_chart_use_device_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "pilot.db"
+            output = run_listener("--source", "chirpstack", "--replay", *PILOT, "--db", str(db_path),
+                                  "--as-of", "2026-11-27T15:30:00Z")
+            alerts = alerts_in(output)
+            self.assertEqual(len(alerts), 3)
+            for alert in alerts:
+                self.assertIn("pilot-01", alert)
+                self.assertNotIn("0102030405060708", alert)
+            self.assertEqual(plot_history(db_path, Path(directory) / "chart.png"), ["pilot-01 (chirpstack)"])
+
+    def test_existing_database_is_migrated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "old.db"
+            with closing(sqlite3.connect(db_path)) as old, old:
+                old.executescript("""
+                    CREATE TABLE readings (
+                        source TEXT NOT NULL, device TEXT NOT NULL, received_at TEXT NOT NULL,
+                        fill REAL, battery REAL NOT NULL, rssi INTEGER, decoded TEXT NOT NULL);
+                    CREATE TABLE device_state (
+                        source TEXT NOT NULL, device TEXT NOT NULL, last_seen TEXT NOT NULL,
+                        full INTEGER NOT NULL, low_battery INTEGER NOT NULL, missing INTEGER NOT NULL,
+                        PRIMARY KEY (source, device));
+                    INSERT INTO readings VALUES ('chirpstack', 'old-eui', '2026-11-27T10:00:00.000000+00:00',
+                        10, 3.7, -80, '{}');
+                    INSERT INTO readings VALUES ('chirpstack', 'old-eui', '2026-11-27T10:00:00.000000+00:00',
+                        10, 3.7, -80, '{}');
+                    INSERT INTO device_state VALUES ('chirpstack', 'old-eui',
+                        '2026-11-27T10:00:00.000000+00:00', 0, 0, 0);
+                """)
+            history = History(db_path, 80, 150)
+            try:
+                columns = {row[1] for row in history.db.execute("PRAGMA table_info(readings)")}
+                self.assertLessEqual({"name", "fcnt"}, columns)
+                self.assertEqual(history.db.execute("SELECT COUNT(*) FROM readings").fetchone()[0], 1)
+                event = fixture("chirpstack")
+                event["object"]["fill_percent"] = 90
+                self.assertEqual(history.record(parse_uplink("chirpstack", event)), ["FULL on pilot-01 (90%)"])
+                self.assertEqual(history.check_missing(parse_uplink("chirpstack", event).timestamp + timedelta(minutes=31)),
+                                 ["MISSING REPORTS from old-eui (last seen 2026-11-27T10:00:00.000000+00:00)"])
+            finally:
+                history.close()
+            self.assertEqual(sorted(plot_history(db_path, Path(directory) / "chart.png")),
+                             ["old-eui (chirpstack)", "pilot-01 (chirpstack)"])
+
+    def test_replaying_twice_does_not_duplicate_rows_or_alerts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "pilot.db"
+            first = run_listener("--source", "chirpstack", "--replay", *PILOT, "--db", str(db_path))
+            again = run_listener("--source", "chirpstack", "--replay", *PILOT, *PILOT, "--db", str(db_path))
+            self.assertEqual([alert.split(" ")[0] for alert in alerts_in(first)], ["FULL", "LOW"])
+            self.assertEqual(alerts_in(again), [])
+            with closing(sqlite3.connect(db_path)) as saved:
+                self.assertEqual(saved.execute("SELECT COUNT(*) FROM readings").fetchone()[0], 3)
+
+    def test_frame_counter_separates_same_timestamp_uplinks(self):
+        event = fixture("ttn")
+        event["uplink_message"]["f_cnt"] = 7
+        self.assertEqual(parse_uplink("ttn", event).fcnt, 7)
+        history = History(":memory:", 80, 150)
+        try:
+            history.record(parse_uplink("ttn", event))
+            history.record(parse_uplink("ttn", event))
+            event["uplink_message"]["f_cnt"] = 8
+            history.record(parse_uplink("ttn", event))
+            self.assertEqual(history.db.execute("SELECT fcnt FROM readings").fetchall(), [(7,), (8,)])
+        finally:
+            history.close()
+        event["uplink_message"]["f_cnt"] = "8"
+        with self.assertRaises(ValueError):
+            parse_uplink("ttn", event)
+
+    def test_low_battery_alerts_once_without_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            samples = []
+            for minute in range(3):
+                event = json.loads(Path(PILOT[-1]).read_text(encoding="utf-8"))
+                event["time"] = f"2026-11-27T12:2{minute + 1}:00Z"
+                sample = Path(directory) / f"{minute}.json"
+                sample.write_text(json.dumps(event), encoding="utf-8")
+                samples.append(str(sample))
+            output = run_listener("--source", "chirpstack", "--replay", PILOT[-1], *samples)
+        self.assertEqual([alert.split(" ")[0] for alert in alerts_in(output)], ["FULL", "LOW"])
+
+    def test_missing_threshold_follows_reporting_interval(self):
+        start = parse_uplink("chirpstack", fixture("chirpstack")).timestamp
+
+        def history_with_reports(factor, reports=4):
+            history = History(":memory:", 80, 150, factor)
+            for index in range(reports):
+                event = fixture("chirpstack")
+                event["time"] = (start + timedelta(minutes=240 * index)).isoformat()
+                history.record(parse_uplink("chirpstack", event))
+            return history
+
+        last = start + timedelta(minutes=240 * 3)
+        history = history_with_reports(2.5)
+        try:
+            self.assertEqual(history.check_missing(last + timedelta(minutes=250)), [])
+            self.assertEqual(history.check_missing(last + timedelta(minutes=599)), [])
+            self.assertEqual(len(history.check_missing(last + timedelta(minutes=600))), 1)
+        finally:
+            history.close()
+        for factor, reports in ((0, 4), (2.5, 3)):
+            with self.subTest(factor=factor, reports=reports):
+                history = history_with_reports(factor, reports)
+                quiet = start + timedelta(minutes=240 * (reports - 1) + 150)
+                try:
+                    self.assertEqual(len(history.check_missing(quiet)), 1)
+                finally:
+                    history.close()
+
+    def test_http_receiver_accepts_helium_posts(self):
+        readings = []
+        server = make_http_server("127.0.0.1", 0, lambda event: readings.append(parse_uplink("helium", event)))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}/uplink"
+        try:
+            body = (FIXTURES / "helium.json").read_bytes()
+            with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=5) as response:
+                self.assertEqual(response.status, 204)
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(urllib.request.Request(url, data=b"{not json"), timeout=5)
+            self.assertEqual(error.exception.code, 400)
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertEqual([(reading.name, reading.data["fill_percent"]) for reading in readings], [("pilot-01", 50)])
+        self.assertEqual(server.server_address[0], "127.0.0.1")
+
+    def test_http_mode_end_to_end(self):
+        process = subprocess.Popen(
+            [sys.executable, "-u", str(LISTENER), "--source", "helium", "--http-port", "0"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        try:
+            line = process.stderr.readline()
+            self.assertTrue(line.startswith("listening on http://127.0.0.1:"), line)
+            url = line.split(" ")[-1].strip()
+            body = (FIXTURES / "helium.json").read_bytes()
+            with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=10) as response:
+                self.assertEqual(response.status, 204)
+        finally:
+            process.terminate()
+            output, _ = process.communicate(timeout=10)
+        self.assertIn("pilot-01", output)
+        self.assertIn("fill=50%", output)
+        with self.assertRaises(subprocess.CalledProcessError):
+            run_listener("--http-port", "0", "--replay", str(FIXTURES / "ttn.json"))

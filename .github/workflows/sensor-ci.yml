@@ -28,6 +28,12 @@ jobs:
       - run: |
           g++ -std=c++11 -Wall -Wextra -Werror tests/hcsr04_test.cpp -o "$RUNNER_TEMP/hcsr04_test"
           "$RUNNER_TEMP/hcsr04_test"
+      - name: Local-display host tests
+        run: |
+          for t in local_sensor_test device_logic_test; do
+            g++ -std=c++11 -Wall -Wextra -Werror "local-display/tests/$t.cpp" -o "$RUNNER_TEMP/$t"
+            "$RUNNER_TEMP/$t"
+          done
       - name: Rev A and Heltec firmware share one measurement.h
         run: cmp firmware/TrashSensorRAK3172/measurement.h firmware/TrashSensorHeltec/measurement.h
       - run: python -m unittest discover -s tests
@@ -42,14 +48,22 @@ jobs:
         with:
           version: '1.3.1'
       - run: arduino-cli core update-index --additional-urls "$RAK_INDEX"
-      - run: arduino-cli core install rak_rui:stm32@4.3.0 --additional-urls "$RAK_INDEX"
+      - name: Install board core (retried; the download sometimes ends early)
+        run: |
+          for attempt in 1 2 3; do
+            arduino-cli core install rak_rui:stm32@4.3.0 --additional-urls "$RAK_INDEX" && exit 0
+            sleep 20
+          done
+          exit 1
       - run: arduino-cli compile --fqbn rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/TrashSensorRAK3172
+      - run: arduino-cli compile --fqbn rak_rui:stm32:WisDuoRAK3172EvaluationBoard firmware/BenchTestRAK3172
 
   heltec-firmware:
     runs-on: ubuntu-latest
     env:
       CUBECELL_INDEX: https://github.com/HelTecAutomation/CubeCell-Arduino/releases/download/V1.5.0/package_CubeCell_index.json
     strategy:
+      fail-fast: false
       matrix:
         board: [CubeCell-BoardPlus, CubeCell-GPS, CubeCell-Board]
     steps:
@@ -58,5 +72,11 @@ jobs:
         with:
           version: '1.3.1'
       - run: arduino-cli core update-index --additional-urls "$CUBECELL_INDEX"
-      - run: arduino-cli core install CubeCell:CubeCell@1.5.0 --additional-urls "$CUBECELL_INDEX"
+      - name: Install board core (retried; the download sometimes ends early)
+        run: |
+          for attempt in 1 2 3; do
+            arduino-cli core install CubeCell:CubeCell@1.5.0 --additional-urls "$CUBECELL_INDEX" && exit 0
+            sleep 20
+          done
+          exit 1
       - run: arduino-cli compile --fqbn "CubeCell:CubeCell:${{ matrix.board }}:LORAWAN_REGION=9,LORAWAN_AT_SUPPORT=1" firmware/TrashSensorHeltec
