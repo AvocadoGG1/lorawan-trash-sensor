@@ -1,0 +1,7 @@
+{
+  "deviceInfo": {"deviceName": "pilot-01", "devEui": "0102030405060708"},
+  "time": "2026-11-27T12:20:00Z",
+  "fPort": 2,
+  "object": {"distance_mm": 100, "fill_percent": 90, "battery_v": 3.45, "low_battery": true, "temperature_c": -10.5},
+  "rxInfo": [{"rssi": -83}]
+}

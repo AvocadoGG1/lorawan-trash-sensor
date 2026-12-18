@@ -108,7 +108,7 @@ static void testMeasure() {
   // Wrap before trigger, before the rise, during the pulse and near its end.
   const uint32_t lead[] = {1, 10, 60, 130, 2000, 5900};
   for (int i = 0; i < 6; ++i) {
-    FakeIO wrap(5800, Normal, 0UL - lead[i]);
+    FakeIO wrap(5800, Normal, uint32_t(0) - lead[i]);
     CHECK(near(run(wrap), 1000));
   }
   // At 1 us/poll (faster than the MCU can go) the poll limit must not cut a
@@ -132,7 +132,7 @@ static void testClock() {
 
   const uint32_t widths[] = {80, 580, 1740, 5800};
   const int32_t steps[] = {-133, -997, -1000, -50000};
-  const uint32_t starts[] = {0, 0UL - 1000, 0UL - 130};
+  const uint32_t starts[] = {0, uint32_t(0) - 1000, uint32_t(0) - 130};
   int badSpikes = 0, badSteps = 0;
   for (int w = 0; w < 4; ++w) for (int s = 0; s < 3; ++s) {
     const int want = widths[w] < 116 ? TooClose : (int)(widths[w] * 10 / 58);

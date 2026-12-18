@@ -31,7 +31,7 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 
 The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every part, and the bought items that are not soldered (battery, probe, antenna, cable gland, programming cable).
 
-See the [Rev A pilot review](pilot-review.md) for the enclosure fit findings, fabrication blockers, gateway survey, and acceptance checklists.
+See the [automated Rev A PCB and BOM review](revA-review.md) for the open fabrication blockers, and the [Rev A pilot review](pilot-review.md) for the enclosure fit findings, fabrication blockers, gateway survey, and acceptance checklists.
 
 ## Cost
 
@@ -53,18 +53,18 @@ Not included: a programming cable (bought once, about $20, an estimate), the opt
 
 ## Wiring
 
-Screw terminal J4, from the top of the board:
+Screw terminal J4, from the top of the board. The silkscreen numbers the end positions 6 (top) and 1 (bottom).
 
-| Terminal | Connects to | A02YYUW wire |
-|---|---|---|
-| 3V3 | Switched 3.3 V | red |
-| GND | Ground | black |
-| RX | Probe RX | yellow |
-| TX | Probe TX | white |
-| SOL+ | Solar panel + (optional) | |
-| SOL- | Solar panel - (optional) | |
+| J4 pin | Terminal | Connects to | A02YYUW pin | A02YYUW wire (unverified) |
+|---|---|---|---|---|
+| 6 | 3V3 | Switched 3.3 V | 1 VCC | red |
+| 5 | GND | Ground | 2 GND | black |
+| 4 | RX | Probe RX (mode select), via R13 from module UART1 TX | 3 RX | yellow |
+| 3 | TX | Probe TX (UART out), via R14 to module UART1 RX | 4 TX | white |
+| 2 | SOL+ | Solar panel + (optional) | | |
+| 1 | SOL- | Solar panel - (optional) | | |
 
-- The wire colours are from memory and are printed on the silkscreen. Check them against the probe's own documentation before powering it.
+- The probe pin numbers are from the pin table on DFRobot's SEN0311 wiki and are printed on the silkscreen (`A02YYUW 1-4 = J4 6-3`). The wire colours are from memory: the wiki gives them only in a picture. Tag each wire with its probe pin number from DFRobot's numbered plug drawing before cutting the plug off.
 - Cut the plug off the probe cable. A plug will not pass through the PG7 gland.
 - The solar panel must be a "6 V" type with an open-circuit voltage of 9 V or less.
 - Battery connector J3: pin 1 is minus and pin 2 is plus. Check the keyed pack with a multimeter before connecting it. The reverse-polarity behavior with USB or solar connected is a fabrication blocker.
