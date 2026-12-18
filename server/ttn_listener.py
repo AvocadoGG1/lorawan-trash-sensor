@@ -29,6 +29,26 @@ class Reading:
     fcnt: int | None = None
 
 
+@dataclass(frozen=True)
+class SettingsReport:
+    source: str
+    device: str
+    name: str
+    timestamp: datetime
+    data: dict
+    rssi: int | None
+    fcnt: int | None = None
+
+
+SETTINGS_INT_FIELDS = (
+    "interval_min", "interval_in_use_min", "empty_mm", "full_mm", "lid_mm", "last_downlink_port",
+)
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def parse_uplink(source, event):
     if source == "ttn":
         ids = event["end_device_ids"]
@@ -63,7 +83,7 @@ def parse_uplink(source, event):
     else:
         raise ValueError(f"unknown network: {source}")
 
-    if port != 2 or data is None:
+    if port not in (2, 7) or data is None:
         return None
     if not isinstance(timestamp, datetime):
         timestamp = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
@@ -71,18 +91,50 @@ def parse_uplink(source, event):
         raise ValueError("uplink timestamp needs a timezone")
     if not isinstance(data, dict) or not device:
         raise ValueError("missing decoded fields or device")
+    if fcnt is not None and not _is_int(fcnt):
+        raise ValueError("invalid frame counter")
+    rssi = [receiver["rssi"] for receiver in receivers or [] if isinstance(receiver.get("rssi"), int)]
+    utc_time = timestamp.astimezone(timezone.utc)
+    if port == 7:
+        for field in SETTINGS_INT_FIELDS:
+            if not _is_int(data.get(field)):
+                raise ValueError(f"invalid or missing {field}")
+        if not isinstance(data.get("last_downlink_result"), str) or not data["last_downlink_result"]:
+            raise ValueError("invalid or missing last_downlink_result")
+        code = data.get("last_downlink_result_code")
+        if code is not None and not _is_int(code):
+            raise ValueError("invalid last_downlink_result_code")
+        return SettingsReport(source, device.lower(), name or device, utc_time,
+                              data, max(rssi, default=None), fcnt)
     if not isinstance(data["battery_v"], (int, float)):
         raise ValueError("invalid battery voltage")
     for field in ("distance_mm", "fill_percent", "temperature_c"):
         if data.get(field) is not None and not isinstance(data[field], (int, float)):
             raise ValueError(f"invalid {field}")
-    if fcnt is not None and (not isinstance(fcnt, int) or isinstance(fcnt, bool)):
-        raise ValueError("invalid frame counter")
     if "distance_mm" not in data or "fill_percent" not in data:
         raise ValueError("missing distance or fill")
-    rssi = [receiver["rssi"] for receiver in receivers or [] if isinstance(receiver.get("rssi"), int)]
-    return Reading(source, device.lower(), name or device, timestamp.astimezone(timezone.utc),
+    return Reading(source, device.lower(), name or device, utc_time,
                    data, max(rssi, default=None), fcnt)
+
+
+def print_settings_report(report):
+    data = report.data
+    lid = "off" if data["lid_mm"] == 0 else f"{data['lid_mm']}mm"
+    interval = f"{data['interval_min']}min"
+    if data["interval_in_use_min"] != data["interval_min"]:
+        interval += f" (in use {data['interval_in_use_min']}min)"
+    last_port = data["last_downlink_port"]
+    last_result = data["last_downlink_result"]
+    if last_result == "none" and last_port == 0:
+        downlink = "none"
+    else:
+        port_label = "15+" if last_port >= 15 else str(last_port)
+        downlink = f"port {port_label} {last_result}"
+    print(
+        f"{report.timestamp.isoformat(timespec='seconds')}  {report.name:<20} "
+        f"settings: interval={interval}  empty={data['empty_mm']}mm  "
+        f"full={data['full_mm']}mm  lid={lid}  last_downlink={downlink}  rssi={report.rssi}"
+    )
 
 
 def print_reading(reading):
@@ -249,10 +301,12 @@ def main(argv=None):
         emit(history.check_missing(now))
 
     def process(event):
-        reading = parse_uplink(args.source, event)
-        if reading is not None:
-            print_reading(reading)
-            emit(history.record(reading))
+        uplink = parse_uplink(args.source, event)
+        if isinstance(uplink, Reading):
+            print_reading(uplink)
+            emit(history.record(uplink))
+        elif isinstance(uplink, SettingsReport):
+            print_settings_report(uplink)
 
     try:
         if args.plot and not args.replay:

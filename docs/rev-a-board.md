@@ -127,17 +127,18 @@ The sensor measures from above, so it needs three distances. Send them as downli
 - The A02YYUW converts echo time to distance itself. The firmware assumes it does so for 20 C and rescales to the measured temperature. That assumption is not confirmed; set `TEMP_CORRECTION` to 0 in the sketch to send the raw distance.
 - The temperature comes from the board inside the box, which in direct sun is warmer than the air.
 
-Generate hex and base64 from the measured settings with the [offline downlink utility](../server/downlink.py). The commands below reproduce the [payload table](payloads.md#downlinks).
+Generate hex and base64 from the measured settings with the [offline downlink utility](../server/downlink.py). The commands below use one consistent bin (closed lid at 600 mm, full at 750 mm, empty bottom at 1400 mm) and reproduce the [payload table](payloads.md#downlinks).
 
 ```bash
 python server/downlink.py interval 15
-python server/downlink.py empty 900 --full 800
-python server/downlink.py lid 1100
-python server/downlink.py full 800 --empty 900
+python server/downlink.py depths 1400 750 --lid 600
+python server/downlink.py empty 1400 --full 750 --lid 600
+python server/downlink.py lid 600 --empty 1400
+python server/downlink.py full 750 --empty 1400
 python server/downlink.py lid off
 ```
 
-The optional `--empty` and `--full` values check that the full distance is shorter than the empty distance. Supply the other value currently on the node when preparing each command, because the firmware validates updates against its saved settings. Send each payload on its displayed port and verify the resulting readings.
+`depths <empty> <full>` packs empty and full together into one 4-byte port 4 downlink so the firmware validates them as a pair and the order of updates never causes a conflict. The optional `--empty`, `--full` and `--lid` flags check locally that both `full < empty` and `lid < empty` hold before you queue the downlink. After each downlink, the node replies with a [port 7 settings report](payloads.md#settings-report-port-7-11-bytes) confirming whether the change was accepted or why it was refused, along with the active settings.
 
 ## Not yet verified
 

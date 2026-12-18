@@ -60,4 +60,65 @@ for (const length of [5, 6, 7]) {
   assert.equal("low_battery" in data, false);
   assert.equal("temperature_c" in data, false);
 }
+
+// Port 7 settings report (11 bytes, matching encodeSettingsReport in measurement.h).
+const decodeSettings = (bytes) =>
+  JSON.parse(JSON.stringify(decoder.decodeUplink({ fPort: 7, bytes }).data));
+
+const conflictReport = [0x36, 0x00, 0x0f, 0x00, 0x14, 0x05, 0x78, 0x02, 0xee, 0x02, 0x58];
+assert.deepEqual(decodeSettings(conflictReport), {
+  last_downlink_result: "conflict",
+  last_downlink_result_code: 3,
+  last_downlink_port: 6,
+  interval_min: 15,
+  interval_in_use_min: 20,
+  empty_mm: 1400,
+  full_mm: 750,
+  lid_mm: 600,
+});
+assert.deepEqual(
+  JSON.parse(JSON.stringify(decoder.Decoder(conflictReport, 7))),
+  decodeSettings(conflictReport)
+);
+
+// After boot/join: no downlink yet, lid check off.
+const bootReport = [0x00, 0x00, 0x0f, 0x00, 0x0f, 0x03, 0x84, 0x00, 0x64, 0x00, 0x00];
+assert.deepEqual(decodeSettings(bootReport), {
+  last_downlink_result: "none",
+  last_downlink_result_code: 0,
+  last_downlink_port: 0,
+  interval_min: 15,
+  interval_in_use_min: 15,
+  empty_mm: 900,
+  full_mm: 100,
+  lid_mm: 0,
+});
+
+// Every result code and port 15 clamping.
+const expectedResults = [
+  [0, "none"],
+  [1, "accepted"],
+  [2, "out_of_range"],
+  [3, "conflict"],
+  [4, "bad_length"],
+  [5, "unknown_port"],
+  [6, "unknown"],
+  [15, "unknown"],
+];
+for (const [code, label] of expectedResults) {
+  const bytes = [(code << 4) | 4, 0x00, 0x3c, 0x00, 0x3c, 0x05, 0x78, 0x02, 0xee, 0x02, 0x58];
+  const decoded = decodeSettings(bytes);
+  assert.equal(decoded.last_downlink_result, label);
+  assert.equal(decoded.last_downlink_result_code, code);
+  assert.equal(decoded.last_downlink_port, 4);
+}
+const clampedPort = decodeSettings([0x5f, 0x00, 0x0f, 0x00, 0x0f, 0x05, 0x78, 0x02, 0xee, 0x02, 0x58]);
+assert.equal(clampedPort.last_downlink_result, "unknown_port");
+assert.equal(clampedPort.last_downlink_result_code, 5);
+assert.equal(clampedPort.last_downlink_port, 15);
+
+// Wrong length on port 7 returns an error.
+for (const bad of [[], conflictReport.slice(0, 10), [...conflictReport, 0]]) {
+  assert.equal(decoder.decodeUplink({ fPort: 7, bytes: bad }).errors.length, 1);
+}
 console.log("decoder tests passed");

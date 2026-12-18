@@ -10,7 +10,9 @@
  * It behaves like the rev A firmware (TrashSensorRAK3172), so the decoder,
  * listener and downlink tool work unchanged:
  *   - same 8-byte uplink on port 2 and the same flag bits
- *   - same downlinks on ports 3-6, saved to flash
+ *   - same downlinks on ports 3-6, saved to flash, and the same settings
+ *     report on port 7 after each downlink and once after joining
+ *   - same interval rules and airtime budget (measurement.h)
  *   - "lid closed" when the reading is within 40 mm of the saved lid distance
  *     (shared logic in measurement.h, a copy of the rev A file)
  *
@@ -59,9 +61,8 @@ extern SSD1306Wire display;
 
 // ------------------------------------------------------------- settings ----
 #define TX_INTERVAL_MIN      15       // normal uplink interval
-#define FULL_INTERVAL_MIN    5        // interval once the bin is >= NEARLY_FULL_PCT
-#define LOWBAT_INTERVAL_MIN  60       // interval when the battery is low
-#define NEARLY_FULL_PCT      80
+// FULL_INTERVAL_MIN, LOWBAT_INTERVAL_MIN and the airtime budget: measurement.h
+#define REPORT_DELAY_MS      30000UL  // downlink -> settings report
 #define LOW_BATT_MV          3500
 
 // Defaults until install mode or a downlink saves real values.
@@ -159,16 +160,20 @@ static void saveSettings()
   FLASH_update(SETTINGS_ADDR, &cfg, sizeof(cfg));
 }
 
-// The same checks as the rev A downlink handler. Return false to refuse.
-static bool setInterval(uint16_t v) { if (v < 1 || v > 1440) return false; cfg.intervalMin = v; return true; }
-static bool setEmpty(uint16_t v)    { if (v <= cfg.fullMm || v >= 5000) return false; cfg.emptyMm = v; return true; }
-static bool setFull(uint16_t v)     { if (v < SENSOR_MIN_MM || v >= cfg.emptyMm) return false; cfg.fullMm = v; return true; }
-static bool setLid(uint16_t v)
-{
-  if (v != 0 && (v < SENSOR_MIN_MM || v > SENSOR_MAX_MM)) return false;
-  cfg.lidMm = v;
-  return true;
-}
+// The same checks as the downlinks (measurement.h). Return false to refuse.
+static bool setInterval(uint16_t v) { return setIntervalMin(cfg, v) == DL_OK; }
+static bool setEmpty(uint16_t v)    { return setEmptyMm(cfg, v) == DL_OK; }
+static bool setFull(uint16_t v)     { return setFullMm(cfg, v) == DL_OK; }
+static bool setLid(uint16_t v)      { return setLidMm(cfg, v) == DL_OK; }
+
+// settings report (port 7) state
+static uint8_t lastDownlinkPort = 0;
+static uint8_t lastDownlinkResult = DL_NONE;
+static bool reportPending = true;               // one report after joining
+static bool reportDue = false;                  // the next send is the report
+static bool sentReport = false;                 // the last send was the report
+static ReportLimiter reports;
+static uint16_t intervalInUse = TX_INTERVAL_MIN;
 
 // -------------------------------------------------------------- sensor ----
 static void sensorPower(bool on)
@@ -333,6 +338,15 @@ static void installMode()
   Serial.println("install mode done, joining LoRaWAN");
 }
 
+// Data rate the next uplink uses (ADR may change it).
+static uint8_t currentDataRate()
+{
+  MibRequestConfirm_t mib;
+  mib.Type = MIB_CHANNELS_DATARATE;
+  if (LoRaMacMibGetRequestConfirm(&mib) != LORAMAC_STATUS_OK) return 0;
+  return (uint8_t)mib.Param.ChannelsDatarate;
+}
+
 // ------------------------------------------------------------- payload ----
 // Port 2, 8 bytes, the same layout as rev A:
 //   [0..1] distance mm   (uint16 BE, 0 = no echo)
@@ -362,6 +376,7 @@ static void prepareTxFrame()
   Serial.printf("dist=%u mm (%u/%u) fill=%u %% batt=%u mV flags=0x%02X\r\n",
                 dist, valid, N_SAMPLES, fill, batt, flags);
 
+  appPort = 2;
   appDataSize = 8;
   appData[0] = dist >> 8;
   appData[1] = dist & 0xFF;
@@ -372,29 +387,40 @@ static void prepareTxFrame()
   appData[6] = (uint16_t)t10 >> 8;
   appData[7] = (uint16_t)t10 & 0xFF;
 
-  uint32_t minutes = cfg.intervalMin;
-  if (flags & FLAG_LOW_BATT)
-    minutes = LOWBAT_INTERVAL_MIN;
-  else if (fill != UNKNOWN_FILL && fill >= NEARLY_FULL_PCT)
-    minutes = FULL_INTERVAL_MIN;
-  appTxDutyCycle = minutes * 60UL * 1000UL;
+  intervalInUse = nextIntervalMin(flags & FLAG_LOW_BATT, fill, cfg.intervalMin, currentDataRate());
+  appTxDutyCycle = intervalInUse * 60UL * 1000UL;
+}
+
+// Port 7: the result of the last downlink and the settings in use.
+static void prepareSettingsReport()
+{
+  appPort = SETTINGS_REPORT_PORT;
+  appDataSize = encodeSettingsReport(appData, cfg, lastDownlinkPort, lastDownlinkResult, intervalInUse);
+}
+
+// Books the settings report as the next send if one is wanted and the daily
+// allowance has room. A report already booked carries the newest result.
+static bool bookReport()
+{
+  if (!reportDue) {
+    if (!reportPending || !reports.take()) return false;
+    reportDue = true;
+  }
+  reportPending = false;
+  return true;
 }
 
 // Called by the LoRaWAN stack when a downlink arrives.
 void downLinkDataHandle(McpsIndication_t *d)
 {
-  if (d->BufferSize < 2) return;
-  uint16_t v = ((uint16_t)d->Buffer[0] << 8) | d->Buffer[1];
-  bool ok;
-  switch (d->Port) {
-    case 3: ok = setInterval(v); break;
-    case 4: ok = setEmpty(v);    break;
-    case 5: ok = setLid(v);      break;
-    case 6: ok = setFull(v);     break;
-    default: return;
-  }
-  Serial.printf("downlink port %u value %u %s\r\n", d->Port, v, ok ? "saved" : "refused");
-  if (ok) saveSettings();
+  if (d->Port == 0 || d->BufferSize == 0) return;   // MAC commands only
+  uint8_t result = applyDownlink(cfg, d->Port, d->Buffer, d->BufferSize);
+  Serial.printf("downlink port %u: %s\r\n", d->Port, downlinkResultText(result));
+  if (result == DL_OK) saveSettings();
+  lastDownlinkPort = d->Port;
+  lastDownlinkResult = result;
+  reportPending = true;
+  if (bookReport()) LoRaWAN.cycle(REPORT_DELAY_MS);
 }
 
 // ---------------------------------------------------------------- main ----
@@ -432,13 +458,20 @@ void loop()
       break;
 
     case DEVICE_STATE_SEND:
-      prepareTxFrame();
+      sentReport = reportDue;
+      reportDue = false;
+      if (sentReport) prepareSettingsReport();
+      else            prepareTxFrame();
       LoRaWAN.send();
       deviceState = DEVICE_STATE_CYCLE;
       break;
 
     case DEVICE_STATE_CYCLE:
-      txDutyCycleTime = appTxDutyCycle + randr(0, APP_TX_DUTYCYCLE_RND);
+      if (!sentReport) reports.elapsed(intervalInUse);
+      if (bookReport())
+        txDutyCycleTime = REPORT_DELAY_MS;        // settings report, then the normal interval
+      else
+        txDutyCycleTime = appTxDutyCycle + randr(0, APP_TX_DUTYCYCLE_RND);
       LoRaWAN.cycle(txDutyCycleTime);
       deviceState = DEVICE_STATE_SLEEP;
       break;
