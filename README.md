@@ -92,7 +92,7 @@ flowchart TD
 
 The sensor needs to know three distances: to the closed lid, to the bottom of the empty bin, and to the point where the bin counts as full. You [set them after mounting it](docs/rev-a-board.md#setting-it-up-on-site) by sending downlinks. [`server/downlink.py`](server/downlink.py) turns each distance into the port, hex and base64 to paste into the network console, for example `python server/downlink.py empty 900`.
 
-**Known problem:** a bin heaped exactly to lid height is misread as closed.
+**Known problem:** a bin heaped exactly to lid height is misread as closed. [Closed lid or full to the lid?](docs/lid-vs-full.md) compares fixes and has a server-side prototype.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -126,6 +126,10 @@ g++ -std=c++11 -Wall -Wextra -Werror tests/measurement_test.cpp -o measurement_t
 ./measurement_test
 g++ -std=c++11 -Wall -Wextra -Werror tests/hcsr04_test.cpp -o hcsr04_test
 ./hcsr04_test
+g++ -std=c++11 -Wall -Wextra -Werror local-display/tests/local_sensor_test.cpp -o local_sensor_test
+./local_sensor_test
+g++ -std=c++11 -Wall -Wextra -Werror local-display/tests/device_logic_test.cpp -o device_logic_test
+./device_logic_test
 python -m pip install matplotlib
 python -m unittest discover -s tests
 ```
@@ -146,6 +150,8 @@ GitHub Actions runs the same tests and compiles the rev A and kit firmware.
 | [Uplink and downlinks](docs/payloads.md) | The message format and remote settings |
 | [Seeing the data](docs/data-listener.md) | Running the listener, saving history and alerts |
 | [Pilot review](docs/pilot-review.md) | Open problems and test checklists |
+| [Closed lid or full](docs/lid-vs-full.md) | Telling a closed lid from trash at lid height: options, recommendation, bench tests |
+| [Test procedures](docs/test-procedures/README.md) | Step-by-step runbooks and results tables for the hardware tests |
 | [Handoff notes](HANDOFF.md) | Design decisions and how the board files are generated |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

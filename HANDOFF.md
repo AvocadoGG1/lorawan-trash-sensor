@@ -142,9 +142,9 @@ Checked against a primary source or a tool:
 
 **Not checked. Confirm before ordering or relying on them:**
 
-- **A02YYUW wire colours** (red V+, black GND, yellow RX, white TX) and **frame format** (0xFF, high byte, low byte, checksum = low 8 bits of the sum; millimetres) are from memory. The silkscreen prints the colours.
+- **A02YYUW wire colours** (red V+, black GND, yellow RX, white TX) and **frame format** (0xFF, high byte, low byte, checksum = low 8 bits of the sum; millimetres) are from memory. The colours are no longer on the silkscreen; it now prints the probe pin numbers (A02YYUW 1-4 = J4 6-3, from DFRobot's pin table) and J4's end positions 6 and 1.
 - **A02YYUW probe dimensions.** Not found. Measure with calipers before designing the probe clamp.
-- **Battery plug polarity.** J3 is pin 1 = minus, pin 2 = plus; JST-PH polarity is not standardised. Q1 makes a reversed plug harmless, but check the pack with a multimeter.
+- **Battery plug polarity.** J3 is pin 1 = minus, pin 2 = plus; JST-PH polarity is not standardised. Q1 only protects against a reversed plug when no USB or solar input is present; with an input present the charger can turn Q1 on (open blocker, see [docs/revA-review.md](docs/revA-review.md)). Check the pack with a multimeter.
 - **Part numbers not looked up on a distributor:** Phoenix 1984659 (6-way terminal), Amphenol 132291-12 and whether it ships with a nut, Linx ANT-916-CW-HWR-SMA antenna, the Yageo/Samsung/Lite-On passives and LEDs, Würth headers, Omron B3U-1000P, Littelfuse SP0502BAHTG and SMAJ9.0A, Diodes DMG2305UX-7, onsemi MBR0520LT1G, Murata NCP18XH103F03RB, GCT USB4125-GF-A.
 - **RF performance.** The 51 Ω figure is a formula result. Nothing has been simulated or measured.
 - **Battery life.** The estimate is about 2–2.5 mAh per day for the electronics at 15-minute readings (roughly 700–900 mAh a year), plus Li-ion self-discharge that could be several hundred mAh a year in heat. That fits a 4400 mAh pack with margin, but nothing has been measured.

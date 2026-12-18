@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-These apply to every version of the sensor. Differences are noted in the tables.
+The tables distinguish Rev A (RAK3172), the kit prototype (`TrashSensorHeltec`), and the original CubeCell prototype (`TrashSensor`).
 
 ## Uplink payload (port 2, 8 bytes)
 
@@ -11,14 +11,23 @@ These apply to every version of the sensor. Differences are noted in the tables.
 | 0–1 | Distance in mm (u16) | 0 means no echo. |
 | 2 | Fill % (u8) | 255 means unknown. |
 | 3–4 | Battery in mV (u16) | |
-| 5 | Flags | bit 0 = low battery, bit 1 = lid open (CubeCell tilt switch only), bit 2 = no echo, bit 3 = temperature valid, bit 4 = lid closed (rev A only; fill is 255), bit 5 = USB or solar power present (rev A only). |
+| 5 | Flags | See the table below. |
 | 6–7 | Temperature (s16, units of 0.1 °C) | |
+
+| Bit | Flag | Firmware |
+|---|---|---|
+| 0 | Low battery | All three |
+| 1 | Lid open | Original CubeCell prototype with tilt switch only |
+| 2 | No echo | All three |
+| 3 | Temperature valid | Rev A and original CubeCell prototype. The kit sends 20.0 °C with this bit clear. |
+| 4 | Lid closed (fill is 255) | Rev A and kit prototype |
+| 5 | USB or solar power present | Rev A only. The kit and original CubeCell prototype leave this bit clear. |
 
 `firmware/ttn_decoder.js` decodes it. It works in TTN, and in the Helium console as a "Custom Script" decoder.
 
 ## Smart behavior
 
-This table describes the CubeCell firmware. The rev A firmware keeps the first two rows.
+This table describes the original CubeCell prototype. Rev A keeps the first two rows.
 
 | Feature | Parts needed | How it works |
 |---|---|---|
@@ -31,11 +40,11 @@ This table describes the CubeCell firmware. The rev A firmware keeps the first t
 
 | Port | Payload | Effect |
 |---|---|---|
-| 3 | `00 0F` | Set the uplink interval in minutes (this example sets 15). |
-| 4 | `03 84` | Set the empty-can depth in mm (this example sets 900 mm). |
-| 5 | `04 4C` | Rev A only: set the distance to the closed lid in mm (this example sets 1100 mm). `00 00` turns the lid check off. |
-| 6 | `03 20` | Rev A only: set the distance at which the bin counts as full, in mm (this example sets 800 mm). |
+| 3 | `00 0F` | All three: set the uplink interval in minutes (this example sets 15). |
+| 4 | `03 84` | All three: set the empty-can depth in mm (this example sets 900 mm). |
+| 5 | `04 4C` | Rev A and kit prototype: set the distance to the closed lid in mm (this example sets 1100 mm). `00 00` turns the lid check off. |
+| 6 | `03 20` | Rev A and kit prototype: set the distance at which the bin counts as full, in mm (this example sets 800 mm). |
 
 To build these payloads in hex and base64, use `python server/downlink.py` ([examples](rev-a-board.md#setting-it-up-on-site)). It reproduces every row of this table.
 
-The rev A firmware saves these settings to flash. The CubeCell firmware forgets them at reset.
+Rev A and the kit prototype save these settings to flash. The original CubeCell prototype accepts ports 3 and 4 but forgets those settings at reset.

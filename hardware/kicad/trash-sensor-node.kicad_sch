@@ -6258,7 +6258,7 @@
 		)
 		(uuid "a6d63396-1807-529c-898f-27221d197e84")
 	)
-	(text "1S Li-ion pack with its own protection PCB. Q1 blocks a reversed plug."
+	(text "1S Li-ion pack with its own protection PCB. J3: 1 = -, 2 = +."
 		(exclude_from_sim no)
 		(at 465 39 0)
 		(effects
@@ -6267,11 +6267,33 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7ae0a716-8b7b-5f2d-abe4-257407457a74")
+		(uuid "1b7b0a0d-ac32-5069-90f1-f88bc8db33c9")
+	)
+	(text "Q1 blocks a reversed plug only with no USB or solar input."
+		(exclude_from_sim no)
+		(at 465 43 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "75427098-81cd-50cb-8930-fcc0da81126a")
+	)
+	(text "Open issue, see docs/revA-review.md."
+		(exclude_from_sim no)
+		(at 465 47 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "5b05c27c-6caf-594f-b5de-6b160871d6bc")
 	)
 	(rectangle
 		(start 461 27)
-		(end 577 73.28)
+		(end 577 81.28)
 		(stroke
 			(width 0.15)
 			(type dash)
@@ -16441,7 +16463,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
-		(at 513.08 46.99 0)
+		(at 513.08 54.61 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -16449,7 +16471,7 @@
 		(dnp no)
 		(uuid "fee83b6c-319b-5552-8281-b8a6b2172aba")
 		(property "Reference" "J3"
-			(at 508 54.67 0)
+			(at 508 62.29 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16458,7 +16480,7 @@
 			)
 		)
 		(property "Value" "BATTERY"
-			(at 508 56.97 0)
+			(at 508 64.59 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16467,7 +16489,7 @@
 			)
 		)
 		(property "Footprint" "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical"
-			(at 513.08 46.99 0)
+			(at 513.08 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16476,7 +16498,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 513.08 46.99 0)
+			(at 513.08 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16485,7 +16507,7 @@
 			)
 		)
 		(property "Description" "JST PH 2-pin, 1S Li-ion pack with protection (pin 2 = +)"
-			(at 513.08 46.99 0)
+			(at 513.08 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16494,7 +16516,7 @@
 			)
 		)
 		(property "Manufacturer" "JST"
-			(at 513.08 46.99 0)
+			(at 513.08 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16503,7 +16525,7 @@
 			)
 		)
 		(property "MPN" "B2B-PH-K-S"
-			(at 513.08 46.99 0)
+			(at 513.08 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16528,18 +16550,18 @@
 	)
 	(wire
 		(pts
-			(xy 508 46.99)
-			(xy 505.46 46.99)
+			(xy 508 54.61)
+			(xy 505.46 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "88ddcf01-940b-59d4-85c2-2c14c4da509c")
+		(uuid "998435b4-8e14-5387-983c-fc3142e418f6")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 505.46 46.99 180)
+		(at 505.46 54.61 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16547,7 +16569,7 @@
 			)
 			(justify right)
 		)
-		(uuid "356bb320-5040-57b2-9ce6-5fbb4569243e")
+		(uuid "87251f63-f832-5cc1-a465-84876995c40a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16560,18 +16582,18 @@
 	)
 	(wire
 		(pts
-			(xy 508 49.53)
-			(xy 505.46 49.53)
+			(xy 508 57.15)
+			(xy 505.46 57.15)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "45fffd7b-9e78-5471-b05f-2e1c1f6a24a5")
+		(uuid "32d85f62-50f1-5458-a239-461f7bbe2eeb")
 	)
 	(global_label "BAT_P"
 		(shape passive)
-		(at 505.46 49.53 180)
+		(at 505.46 57.15 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16579,7 +16601,7 @@
 			)
 			(justify right)
 		)
-		(uuid "68cfb24f-6ddb-5694-be3d-d6afce0055ef")
+		(uuid "60f3dcee-6ed5-5458-ac1e-4b855453b292")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16592,7 +16614,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_FET:DMG2301L")
-		(at 482.6 53.34 0)
+		(at 482.6 62.23 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -16600,7 +16622,7 @@
 		(dnp no)
 		(uuid "f35f92e5-a02c-51ef-bde8-305fbfcd977b")
 		(property "Reference" "Q1"
-			(at 477.52 63.56 0)
+			(at 477.52 72.45 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16609,7 +16631,7 @@
 			)
 		)
 		(property "Value" "DMG2305UX"
-			(at 477.52 65.86 0)
+			(at 477.52 74.75 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16618,7 +16640,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 482.6 53.34 0)
+			(at 482.6 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16627,7 +16649,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 482.6 53.34 0)
+			(at 482.6 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16636,7 +16658,7 @@
 			)
 		)
 		(property "Description" "P-MOSFET -20 V 4.2 A SOT-23 (reverse-battery protection)"
-			(at 482.6 53.34 0)
+			(at 482.6 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16645,7 +16667,7 @@
 			)
 		)
 		(property "Manufacturer" "Diodes Inc."
-			(at 482.6 53.34 0)
+			(at 482.6 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16654,7 +16676,7 @@
 			)
 		)
 		(property "MPN" "DMG2305UX-7"
-			(at 482.6 53.34 0)
+			(at 482.6 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16682,18 +16704,18 @@
 	)
 	(wire
 		(pts
-			(xy 477.52 53.34)
-			(xy 474.98 53.34)
+			(xy 477.52 62.23)
+			(xy 474.98 62.23)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "650ffc10-28a5-5396-b9b2-28133567eb7a")
+		(uuid "4d143838-a4cf-589c-8178-18d525bbfadf")
 	)
 	(global_label "Q1_G"
 		(shape passive)
-		(at 474.98 53.34 180)
+		(at 474.98 62.23 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16701,7 +16723,7 @@
 			)
 			(justify right)
 		)
-		(uuid "f953961a-a5df-5ac0-97fa-0ecc67a9694a")
+		(uuid "b70a3d36-e5be-57f3-a4aa-a68c2948f44e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16714,18 +16736,18 @@
 	)
 	(wire
 		(pts
-			(xy 485.14 58.42)
-			(xy 485.14 60.96)
+			(xy 485.14 67.31)
+			(xy 485.14 69.85)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4063f46a-0641-5b7e-8474-6e860710d7c1")
+		(uuid "81886d06-4bea-504d-9ed8-c0badd1ab161")
 	)
 	(global_label "VBAT"
 		(shape passive)
-		(at 485.14 60.96 0)
+		(at 485.14 69.85 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16733,7 +16755,7 @@
 			)
 			(justify left)
 		)
-		(uuid "dcf42bbf-9801-50b2-ab53-c68cc0d59732")
+		(uuid "89bb4ae4-adef-50de-8875-cb33f16041c9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16746,18 +16768,18 @@
 	)
 	(wire
 		(pts
-			(xy 485.14 48.26)
-			(xy 485.14 45.72)
+			(xy 485.14 57.15)
+			(xy 485.14 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9a278957-d410-5541-80be-a67607cffef7")
+		(uuid "3d17db77-1e86-511b-828a-24b6bf8c42c8")
 	)
 	(global_label "BAT_P"
 		(shape passive)
-		(at 485.14 45.72 0)
+		(at 485.14 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16765,7 +16787,7 @@
 			)
 			(justify left)
 		)
-		(uuid "e736d7f8-3bba-5a53-8992-a0321f67b61a")
+		(uuid "06c01f98-68a5-519f-8e00-5f71e5aa0a6f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16778,7 +16800,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 523.24 52.07 0)
+		(at 523.24 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -16786,7 +16808,7 @@
 		(dnp no)
 		(uuid "81ae959b-b353-5faf-9c37-b4c0d3541faf")
 		(property "Reference" "R11"
-			(at 525.78 50.8 0)
+			(at 525.78 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16795,7 +16817,7 @@
 			)
 		)
 		(property "Value" "10k"
-			(at 525.78 53.34 0)
+			(at 525.78 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16804,7 +16826,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 523.24 52.07 0)
+			(at 523.24 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16813,7 +16835,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 523.24 52.07 0)
+			(at 523.24 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16822,7 +16844,7 @@
 			)
 		)
 		(property "Description" "Resistor 10k 1% 0603"
-			(at 523.24 52.07 0)
+			(at 523.24 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16831,7 +16853,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 523.24 52.07 0)
+			(at 523.24 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16840,7 +16862,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-0710KL"
-			(at 523.24 52.07 0)
+			(at 523.24 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16865,18 +16887,18 @@
 	)
 	(wire
 		(pts
-			(xy 523.24 48.26)
-			(xy 523.24 45.72)
+			(xy 523.24 57.15)
+			(xy 523.24 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "079bf83d-724e-5aa9-9ca6-6dfd8f86720b")
+		(uuid "90301e47-0cb7-5559-b8c8-75f7ec6cac7f")
 	)
 	(global_label "Q1_G"
 		(shape passive)
-		(at 523.24 45.72 0)
+		(at 523.24 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16884,7 +16906,7 @@
 			)
 			(justify left)
 		)
-		(uuid "99184450-0bc4-570a-b732-f63e76e176ad")
+		(uuid "73dbcc40-f6cd-5a26-a262-eb5d8e765214")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16897,18 +16919,18 @@
 	)
 	(wire
 		(pts
-			(xy 523.24 55.88)
-			(xy 523.24 58.42)
+			(xy 523.24 64.77)
+			(xy 523.24 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c0f72a46-1518-5bb1-9568-8e352010407b")
+		(uuid "27db8ee3-3eb4-52df-bbfc-c4532d62e742")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 523.24 58.42 0)
+		(at 523.24 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16916,7 +16938,7 @@
 			)
 			(justify left)
 		)
-		(uuid "506e6831-9b33-59be-b78e-828d14395f30")
+		(uuid "2a29faa4-a3b6-5cc4-a5be-4bdd792a4b5d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
