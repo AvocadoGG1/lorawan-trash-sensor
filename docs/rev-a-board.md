@@ -1,4 +1,4 @@
-# Rev A board
+# Custom board (Rev A)
 
 [Back to the README](../README.md)
 

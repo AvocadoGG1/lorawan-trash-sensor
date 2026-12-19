@@ -66,7 +66,7 @@ A rev A sensor costs roughly $95 in parts. Most of those prices are estimates, s
 
 | Version | What it is | Status |
 | --- | --- | --- |
-| [Rev A board](docs/rev-a-board.md) | A custom board around a RAK3172 radio, in a printed case | Designed, not ordered |
+| [Custom board (Rev A)](docs/rev-a-board.md) | A custom board around a RAK3172 radio, in a printed case | Designed, not ordered |
 | [Kit prototype](firmware/TrashSensorHeltec/README.md) | A Heltec CubeCell AB02S with an HC-SR04 sensor | Compiles, not run on hardware |
 | [CubeCell prototype](docs/cubecell-prototype.md) | A rebuild of the original sensor that sat under a bin lid | Earlier version; the original's distance sensor was tested |
 | [Local display](local-display/README.md) | Shows the fill level on its own screen, with no radio | Compiles, not run on hardware |
@@ -144,7 +144,7 @@ GitHub Actions runs the same tests and compiles the rev A and kit firmware.
 
 | Guide | What's in it |
 | --- | --- |
-| [Rev A board](docs/rev-a-board.md) | Parts, cost, wiring, flashing, on-site setup and what isn't verified |
+| [Custom board (Rev A)](docs/rev-a-board.md) | Parts, cost, wiring, flashing, on-site setup and what isn't verified |
 | [Kit prototype](firmware/TrashSensorHeltec/README.md) | Wiring, flashing and setup for the kit version |
 | [CubeCell prototype](docs/cubecell-prototype.md) | What was in the original sensor and how to rebuild it |
 | [Enclosure](docs/enclosure.md) | Printing, hardware and assembly for the cases |
