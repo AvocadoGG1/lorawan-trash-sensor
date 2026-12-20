@@ -18,7 +18,7 @@ git fetch origin
 git log -1 --format="%H %ad %s" --date=short origin/main -- hardware/fab hardware/gen
 ```
 
-Use that commit for everything below, and quote it in the order notes and the issue. On 2026-12-17 it was `e42d9a9866fabc4901624cc4135d3ba8f11a7946`. It will change if #2 leads to a new board.
+Use that commit for everything below, and quote it in the order notes and the issue. After PR #32 (`e805c37`, solid J9 ground pads and J4 silkscreen numbers) and the fab-package sync/BOM update, use the latest commit returned by the command above. It will change again if #2 leads to a new board.
 
 ## Step 2: check the package
 
@@ -29,29 +29,27 @@ python tools/check_fab.py
 
 [`tools/check_fab.py`](../../tools/check_fab.py) checks that the Gerber and drill zip is intact and matches `hardware/fab/gerbers/`, that the job file's layers are all in the zip, that the BOM quantities match their references, and that the placement file holds every fitted part, no DNP part and nothing extra. It must print `OK`.
 
-Result at `e42d9a9` (run on 2026-12-17):
+Expected result on the current fabrication package (also enforced in CI):
 
 ```
 fitted parts: 54, DNP: C13 C14 J8, fiducials: FID1 FID2 FID3
 bottom side: J9
 zip entries: 12, drill files: trash-sensor-node-NPTH.drl trash-sensor-node-PTH.drl
-warning: SW2: placement value 'BOOT', BOM value 'RESET'
 warning: gerbers/trash-sensor-node-NPTH-drl_map.pdf is not in the zip
 warning: gerbers/trash-sensor-node-PTH-drl_map.pdf is not in the zip
 OK
 ```
 
-Findings from that check and a read of the files:
+Findings from checking the package and reading the files:
 
 | Finding | Effect | Action |
 |---|---|---|
-| The BOM groups SW1 and SW2 into one line (same Omron B3U-1000P) and shows the value `RESET` for both. The placement file has SW2 as `BOOT`. | None on the parts. Could confuse an assembler reading values. | Tell the assembler both are the same switch, or fix the grouping in `hardware/gen/export.py`. |
-| R7 and R19 are described as "Resistor 0R 1% 0603", but the MPN RC0603JR-070RL is Yageo's 5 % jumper series. | None electrically. | Accept, or correct the description in the generator. |
+| `SW1` (`RESET`) and `SW2` (`BOOT`) previously grouped onto one BOM line, and `R7`/`R19` were labelled `0R 1%`. | Fixed in `hardware/gen/export.py` and `hardware/gen/design.py`; `SW1`/`SW2` now have separate lines matching the placement file, `R7`/`R19` are labelled `0R jumper 0603`, and verified LCSC numbers are listed for SMT parts. | None (`check_fab.py` passes with no `SW2` warning). |
 | D6 has value `AMBER`, description "LED orange", MPN LTST-C191KFKT (an orange LED). | None. | Accept. |
 | The drill map PDFs are in `gerbers/` but not in the zip. | None: fabs read the `.drl` files. | None. |
 | The Gerber job file has `"Finish": "None"`. | The order must state the finish. | Choose one when ordering (ENIG suits the 0.5 mm pitch charger and the module pads). |
 | The placement file uses negative Y (KiCad's default). | Some assemblers expect positive Y. | Check every part in the assembler's placement preview. |
-| Murata TH1 (NCP18XH103F03RB) is not recommended for new designs; the TPS22917DBVR showed no stock in the review snapshot. | Sourcing. | Check stock at quote time and approve substitutes listed in the pilot review. |
+| Murata TH1 (NCP18XH103F03RB) is not recommended for new designs; TPS22917DBVR showed no stock in the review snapshot (TPS22917DBVT is the 250-pc reel alternate); JLCPCB `C18548052` names `RAK3172-9-SM-NI` but its attribute table says "IPEX interface". | Sourcing / RF path. | Check stock at quote time, approve substitutes listed in the pilot review, and confirm the no-IPEX (pin-12 RF) `RAK3172-9-SM-NI` variant with the supplier before ordering. |
 
 ## Step 3: look at the files
 

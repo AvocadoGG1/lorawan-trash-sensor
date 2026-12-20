@@ -34,10 +34,13 @@ def find_cli():
     sys.exit("kicad-cli not found; set KICAD_HOME")
 
 
-CLI = find_cli()
+CLI = None
 
 
 def cli(*args):
+    global CLI
+    if CLI is None:
+        CLI = find_cli()
     r = subprocess.run([CLI] + list(args), capture_output=True, text=True, timeout=600)
     if r.returncode != 0:
         sys.exit("kicad-cli %s failed:\n%s%s" % (" ".join(args[:3]), r.stdout, r.stderr))
@@ -69,12 +72,29 @@ def placement():
     return path
 
 
+def _merge_desc(parts):
+    descs = list(dict.fromkeys(q["desc"] for q in parts if q["desc"]))
+    if len(descs) <= 1:
+        return descs[0] if descs else ""
+    split = []
+    for d in descs:
+        if d.endswith(")") and " (" in d:
+            base, note = d[:-1].rsplit(" (", 1)
+            split.append((base, note))
+        else:
+            split = []
+            break
+    if split and len({b for b, _ in split}) == 1:
+        return "%s (%s)" % (split[0][0], "; ".join(n for _, n in split))
+    return "; ".join(descs)
+
+
 def bom():
     groups = {}
     for p in design.PARTS:
         if not p["bom"]:
             continue
-        key = (p["mpn"] or p["value"], p["fp"], p["dnp"])
+        key = (p["value"], p["mpn"], p["fp"], p["dnp"])
         groups.setdefault(key, []).append(p)
 
     def refkey(r):
@@ -85,24 +105,29 @@ def bom():
     for parts in groups.values():
         p = parts[0]
         refs = sorted((q["ref"] for q in parts), key=refkey)
+        lcsc = p.get("lcsc") or design.LCSC.get(p["mpn"], "")
         rows.append([" ".join(refs), len(refs), p["value"], p["fp"].split(":")[1],
-                     p["mfr"], p["mpn"], p["desc"], "DNP" if p["dnp"] else ""])
-    rows.sort(key=lambda r: (r[7], refkey(r[0].split()[0])))
+                     p["mfr"], p["mpn"], lcsc, _merge_desc(parts), "DNP" if p["dnp"] else ""])
+    rows.sort(key=lambda r: (r[8], refkey(r[0].split()[0])))
     path = os.path.join(FAB, NAME + "-bom.csv")
     with open(path, "w", newline="", encoding="utf8") as f:
-        w = csv.writer(f)
-        w.writerow(["Reference", "Qty", "Value", "Footprint", "Manufacturer", "MPN", "Description", "DNP"])
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["Reference", "Qty", "Value", "Footprint", "Manufacturer", "MPN", "LCSC", "Description", "DNP"])
         w.writerows(rows)
         w.writerow([])
         w.writerow(["Off-board items (not soldered)"])
-        w.writerow(["Item", "Qty", "", "", "Manufacturer", "MPN", "Description", ""])
+        w.writerow(["Item", "Qty", "", "", "Manufacturer", "MPN", "LCSC", "Description", ""])
         for item, mfr, mpn, desc, qty in design.OFF_BOARD:
-            w.writerow([item, qty, "", "", mfr, mpn, desc, ""])
+            w.writerow([item, qty, "", "", mfr, mpn, "", desc, ""])
     return path, len(rows)
 
 
 def main():
     os.makedirs(FAB, exist_ok=True)
+    if "--bom-only" in sys.argv[1:]:
+        path, n = bom()
+        print("bom:", n, "lines ->", os.path.basename(path))
+        return
     files = gerbers()
     print("gerbers + drill:", len(files), "files")
     print("placement:", os.path.basename(placement()))
