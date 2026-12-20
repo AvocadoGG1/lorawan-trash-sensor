@@ -1,4 +1,5 @@
 import re
+import shlex
 import subprocess
 import sys
 import unittest
@@ -75,3 +76,34 @@ class DownlinkTests(unittest.TestCase):
         ]:
             with self.subTest(args=args):
                 self.assertEqual(self.run_cli(*args).returncode, 2)
+
+    def test_every_doc_command_exits_zero(self):
+        commands = []
+        inline_re = re.compile(r"`python\s+server/downlink\.py\s+([^`]+)`")
+        fence_re = re.compile(r"^\s*python\s+server/downlink\.py\s+(.+)$")
+        for doc in sorted((ROOT / "docs").rglob("*.md")):
+            rel = doc.relative_to(ROOT).as_posix()
+            in_fence = False
+            for lineno, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
+                if line.lstrip().startswith("```"):
+                    in_fence = not in_fence
+                    continue
+                if in_fence:
+                    match = fence_re.match(line)
+                    matches = [match.group(1)] if match else []
+                else:
+                    matches = inline_re.findall(line)
+                for raw in matches:
+                    arg_str = raw.split("#", 1)[0].strip()
+                    if not arg_str or ("<" in arg_str and ">" in arg_str):
+                        continue
+                    commands.append((rel, lineno, tuple(shlex.split(arg_str))))
+
+        sources = {rel for rel, _, _ in commands}
+        self.assertIn("docs/rev-a-board.md", sources)
+        self.assertIn("docs/test-procedures/bench-bring-up.md", sources)
+        self.assertIn("docs/test-procedures/site-and-coverage.md", sources)
+        for rel, lineno, args in commands:
+            with self.subTest(doc=f"{rel}:{lineno}", args=args):
+                result = self.run_cli(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)

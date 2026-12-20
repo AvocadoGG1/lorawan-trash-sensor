@@ -50,34 +50,35 @@ The board's flashing, keys and on-site settings are described in [Rev A board](.
 ### 5. LoRaWAN
 
 1. Upload the production firmware (from the `rev-a-firmware` CI artifact or a local compile) and set the keys over J6, as in [Flashing](../rev-a-board.md#flashing). Attach the antenna first.
-2. Watch the serial port for `join ok`, then the `dist=… fill=… batt=… temp=… flags=…` line. Record the raw 8-byte port 2 payload from the network console and the decoded fields. They must match the serial line.
-3. Send each downlink and check the serial confirmation (`interval -> …`, `empty depth -> …`, `lid distance -> …`, `full depth -> …`):
+2. Watch the serial port for `join ok`, then the `dist=… fill=… batt=… temp=… flags=…` line. Record the raw 8-byte port 2 payload from the network console and the decoded fields; they must match the serial line. Also confirm the 11-byte port 7 settings report sent after joining decodes with `last_downlink_result: none` and the active settings.
+3. Send each downlink (ports 3–6, including the 4-byte `depths` form on port 4) and check the serial confirmation (`downlink port <N>: accepted`) and the port 7 settings report sent ~30 s later:
    ```sh
-   python server/downlink.py interval 1
+   python server/downlink.py interval 5
    python server/downlink.py empty 1000 --full 300
    python server/downlink.py full 300 --empty 1000
-   python server/downlink.py lid 600
+   python server/downlink.py lid 600 --empty 1000
+   python server/downlink.py depths 1000 300 --lid 600
    ```
-   Downlinks arrive after the next uplink, so wait one interval for each.
-4. Press RESET. After the rejoin, check that the 1-minute interval and the lid check still apply (settings live in flash).
-5. Send an invalid value by hand: port 3, payload `00 00`. There must be no `interval ->` line and the interval must not change.
-6. `python server/downlink.py lid off`, then check that the lid flag stops appearing.
+   The minimum port 3 interval is 5 minutes. Even when configured to 5 minutes, the firmware clamps the interval in use to the US915 data-rate airtime floor (**20 min at DR0, 10 min at DR1, 6 min at DR2, 5 min at DR3+**); check `interval_in_use_min` in the port 7 report. Downlinks arrive after the next uplink, so wait one interval for each. Port 7 settings reports are rate-limited to a burst of 4 then 1 every 6 hours (reset on reboot), so after four reports the fifth waits until refill or RESET.
+4. Press RESET. After the rejoin, check the port 7 settings report and uplink spacing to confirm the 5-minute configured interval (clamped by the DR airtime floor if below DR3) and the lid check still apply (settings live in flash).
+5. Send an invalid value by hand: port 3, payload `00 00` (or `00 04`, below the 5-minute minimum). Confirm the serial log prints `downlink port 3: refused, out of range`, the port 7 settings report shows `out_of_range` on port 3, and the interval does not change. (Sending a conflicting geometry value such as `full >= empty` logs `downlink port <N>: refused, conflicts with another setting` and reports `conflict`.)
+6. `python server/downlink.py lid off`, then check the serial log for `downlink port 5: accepted` and confirm the lid flag stops appearing.
 7. **Battery voltage sweep (#23):** with USB unplugged, power J3 from the bench supply (current-limited, antenna attached) and sweep the supply down from 4.2 V to 3.0 V (for example 4.2, 3.7, 3.4, 3.2 and 3.0 V). At each step compare the serial `batt=` reading (and `VDDA=`) against a multimeter on J3. The reported voltage should stay within ~50 mV of the meter even after the 3.3 V LDO drops out (below ~3.4 V), rather than sticking near 3300 mV.
-8. **Lost-session rejoin (#22):** with the interval at 1 minute, clear the device session (or delete the end device) in the network server. After up to 16 uplinks plus 3 unanswered link checks (~19 minutes), confirm the serial log prints `3 link checks unanswered, joining again` and starts retrying with back-off (10 min in the first hour, then hourly, then every 6 h). Restore the device in the network server (if deleted) and confirm the next join attempt succeeds and uplinks resume.
+8. **Lost-session rejoin (#22):** with the interval at 5 minutes (keep the board close to the gateway so ADR stays at DR3+; lower data rates are clamped to 6 min at DR2, 10 min at DR1, or 20 min at DR0), clear the device session (or delete the end device) in the network server. After up to 16 uplinks plus 3 unanswered link checks (up to 19 uplinks: ~95 minutes at DR3+, ~1.9 h at DR2, ~3.2 h at DR1, or ~6.3 h at DR0), confirm the serial log prints `3 link checks unanswered, joining again` and starts retrying with back-off (10 min in the first hour, then hourly, then every 6 h). Restore the device in the network server (if deleted) and confirm the next join attempt succeeds and uplinks resume.
 
 ### 6. Readings against known states
 
-With a 1-minute interval, the probe fixed above a box or bin, and the settings from step 5.3, take at least 5 uplinks in each state and label them:
+With a 5-minute interval (at DR3+; lower data rates enforce the 6/10/20 min airtime floors above), the probe fixed above a box or bin, and the settings from step 5.3, take at least 5 uplinks in each state and label them:
 
 | State | Expected |
 |---|---|
 | Open, empty | Fill near 0 %, no flags |
-| Open, target at the full depth | Fill near 100 %, interval drops to 5 min |
+| Open, target at the full depth | Fill near 100 %; if configured above 5 min (e.g. 15 min), interval drops to 5 min (clamped by the DR airtime floor) |
 | Closed lid at the lid distance | `lid_closed` set, fill unknown |
 | Open, trash surface level with the lid distance | Known limitation: reads as closed. Record how often. |
 | Pointing at nothing (no echo) | `no_echo` set, distance 0 |
 
-Then `python tools/bench_log.py pilot bench.db --interval 1` shows the received and missed counts.
+Then `python tools/bench_log.py pilot bench.db --interval 5` (add `--dr <0-4>` if running below DR3) shows the received and missed counts.
 
 ### 7. Power
 
@@ -98,7 +99,7 @@ Then `python tools/bench_log.py pilot bench.db --interval 1` shows the received 
 | External power flag | Follows USB in and out. |
 | Join and uplink | Join within 3 attempts. Decoded uplink matches the serial line. |
 | Lost-session rejoin | Detects 3 unanswered link checks after session removal, backs off join retries, and rejoins once the network accepts the device again. |
-| Downlinks | All four apply, survive RESET, and the invalid one is refused. |
+| Downlinks | Ports 3–6 and 4-byte `depths` (port 4) log `downlink port <N>: accepted`, report on port 7, survive RESET, and the invalid one logs `refused, …` without changing settings. |
 | Known states | Every row behaves as expected, except the documented lid-height case, which is recorded. |
 | Sleep | +3V3_SW off. Sleep current ≤ 30 µA. Daily charge ≤ 3 mAh (HANDOFF estimate 2–2.5 mAh). |
 
@@ -128,7 +129,7 @@ Tools (meters, supply, current meter, network):
 | Switched rail only on during readings | | | |
 | Join attempts | | | |
 | Raw payload / decoded / serial line | | | |
-| Downlinks ports 3–6 | | | |
+| Downlinks ports 3–6, 4-byte `depths`, and port 7 reports | | | |
 | Settings after RESET | | | |
 | Invalid downlink refused | | | |
 | Lost-session detection, join back-off and rejoin | | | |

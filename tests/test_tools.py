@@ -8,6 +8,8 @@ import unittest
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -171,6 +173,38 @@ class TempLogTests(unittest.TestCase):
                                   str(inside)], capture_output=True, text=True)
             self.assertEqual(bad.returncode, 2)
 
+    def test_start_with_utc_z_and_offset_pairs_with_dated_ambient(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inside = Path(tmp, "inside.csv")
+            inside.write_text("ms,board_c\n0,40.0\n300000,52.0\n600000,48.0\n", encoding="utf-8")
+            shade = Path(tmp, "shade.csv")
+            shade.write_text(
+                "time,temp_c\n2027-07-01T05:30:00Z,30.0\n2027-07-01T05:35:00Z,32.0\n2027-07-01T05:40:00Z,33.0\n",
+                encoding="utf-8",
+            )
+            for start_arg in ("2027-07-01T05:30:00Z", "2027-07-01T07:30:00+02:00"):
+                with self.subTest(start=start_arg):
+                    result = subprocess.run(
+                        [sys.executable, str(ROOT / "tools" / "bench_log.py"), "temp",
+                         str(inside), "--start", start_arg, "--ambient", str(shade)],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("3 paired samples", result.stdout)
+                    self.assertIn("inside minus ambient: max +20.0 C", result.stdout)
+
+            # Elapsed ambient log with --ambient-start ...Z also pairs cleanly.
+            shade_elapsed = Path(tmp, "shade_elapsed.csv")
+            shade_elapsed.write_text("time,temp_c\n0,30.0\n300,32.0\n600,33.0\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "bench_log.py"), "temp",
+                 str(inside), "--start", "2027-07-01T05:30:00Z",
+                 "--ambient", str(shade_elapsed), "--ambient-start", "2027-07-01T05:30:00Z"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("3 paired samples", result.stdout)
+
 
 class PilotTests(unittest.TestCase):
     def make_history(self, tmp, readings):
@@ -226,6 +260,98 @@ class PilotTests(unittest.TestCase):
             [(datetime(2027, 1, 1) + timedelta(minutes=m), d) for m, d in readings])
         self.assertEqual(summary["missing"], 0)
         self.assertEqual(summary["outages"], [])
+
+    def test_low_battery_never_shortens_long_configured_interval(self):
+        self.assertEqual(bench_log.expected_minutes(self.data(low_battery=True), interval=240), 240)
+        self.assertEqual(bench_log.expected_minutes(self.data(low_battery=True, fill=95), interval=240), 240)
+        self.assertEqual(bench_log.expected_minutes(self.data(low_battery=True), interval=15), 60)
+        readings = [(0, self.data(low_battery=True)), (240, self.data(low_battery=True))]
+        summary = bench_log.summarize_pilot(
+            [(datetime(2027, 1, 1) + timedelta(minutes=m), d) for m, d in readings],
+            interval=240,
+        )
+        self.assertEqual(summary["missing"], 0)
+        self.assertEqual(summary["outages"], [])
+
+    def test_nearly_full_and_airtime_floor(self):
+        self.assertEqual(bench_log.expected_minutes(self.data(fill=90), interval=3), 3)
+        self.assertEqual(bench_log.expected_minutes(self.data(fill=90), interval=15), 5)
+        self.assertEqual(bench_log.expected_minutes(self.data(fill=90), interval=15, min_interval=20), 20)
+        readings = [(0, self.data(fill=40)), (20, self.data(fill=90)), (40, self.data(fill=90))]
+        with tempfile.TemporaryDirectory() as tmp:
+            db = self.make_history(tmp, readings)
+            for extra_args in (["--dr", "0"], ["--min-interval", "20"]):
+                with self.subTest(args=extra_args):
+                    result = subprocess.run(
+                        [sys.executable, str(ROOT / "tools" / "bench_log.py"), "pilot",
+                         str(db), "--interval", "15", *extra_args],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("missing (estimated from the firmware's intervals): 0", result.stdout)
+                    self.assertIn("delivery: 100.0 %", result.stdout)
+
+    def test_pilot_invalid_interval_and_numeric_since_exit_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = self.make_history(tmp, [(0, self.data()), (15, self.data())])
+            for bad_args in (["--interval", "0"], ["--interval", "-5"], ["--since", "100"], ["--since", "0"]):
+                with self.subTest(args=bad_args):
+                    result = subprocess.run(
+                        [sys.executable, str(ROOT / "tools" / "bench_log.py"), "pilot", str(db), *bad_args],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("error:", result.stderr)
+
+
+class A02CaptureTests(unittest.TestCase):
+    def test_failed_serial_open_does_not_create_or_truncate_out_file(self):
+        class FailingSerial:
+            def __init__(self, *args, **kwargs):
+                raise OSError("port busy")
+
+        fake_serial = SimpleNamespace(Serial=FailingSerial)
+        with tempfile.TemporaryDirectory() as tmp:
+            missing_out = Path(tmp, "capture.csv")
+            existing_out = Path(tmp, "existing.csv")
+            existing_out.write_text("keep-me\n", encoding="utf-8")
+            with mock.patch.dict(sys.modules, {"serial": fake_serial}):
+                stderr = io.StringIO()
+                with mock.patch.object(sys, "stderr", stderr):
+                    rc1 = a02_capture.main(["COM99", "--out", str(missing_out)])
+                    rc2 = a02_capture.main(["COM99", "--out", str(existing_out)])
+            self.assertEqual(rc1, 2)
+            self.assertEqual(rc2, 2)
+            self.assertFalse(missing_out.exists())
+            self.assertEqual(existing_out.read_text(encoding="utf-8"), "keep-me\n")
+            self.assertIn("error: port busy", stderr.getvalue())
+
+    def test_unwritable_out_path_exits_cleanly(self):
+        closed = []
+
+        class DummyPort:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                closed.append(True)
+
+            def read(self, n):
+                return b""
+
+        fake_serial = SimpleNamespace(Serial=DummyPort)
+        with tempfile.TemporaryDirectory() as tmp:
+            unwritable = Path(tmp, "missing-dir", "capture.csv")
+            with mock.patch.dict(sys.modules, {"serial": fake_serial}):
+                stderr = io.StringIO()
+                with mock.patch.object(sys, "stderr", stderr):
+                    rc = a02_capture.main(["COM5", "--seconds", "0.01", "--out", str(unwritable)])
+            self.assertEqual(rc, 2)
+            self.assertEqual(closed, [True])
+            self.assertIn("error:", stderr.getvalue())
 
 
 BOM = """Reference,Qty,Value,Footprint,Manufacturer,MPN,Description,DNP
