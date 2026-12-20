@@ -271,16 +271,14 @@ _DATE_FORMATS = ("%m/%d/%Y %H:%M:%S", "%m/%d/%Y %H:%M", "%d.%m.%Y %H:%M:%S",
                  "%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M")
 
 
-def _parse_time(value, unit, start):
-    number = _number(value)
-    if number is not None:
-        seconds = number / 1000.0 if unit == "ms" else number
-        if start is None:
-            return seconds
-        return start + timedelta(seconds=seconds)
+def _parse_datetime(value, what="time"):
+    if _number(value) is not None:
+        raise ValueError(f"{what} must be a date/time, not a number: {value!r}")
     text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
     try:
-        stamp = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        stamp = datetime.fromisoformat(text)
     except ValueError:
         for fmt in _DATE_FORMATS:
             try:
@@ -289,16 +287,28 @@ def _parse_time(value, unit, start):
             except ValueError:
                 continue
         else:
-            raise ValueError(f"unrecognised time {value!r}")
+            raise ValueError(f"unrecognised {what} {value!r}")
     if stamp.tzinfo is not None:
         stamp = stamp.astimezone(timezone.utc).replace(tzinfo=None)
     return stamp
+
+
+def _parse_time(value, unit, start):
+    number = _number(value)
+    if number is not None:
+        seconds = number / 1000.0 if unit == "ms" else number
+        if start is None:
+            return seconds
+        return start + timedelta(seconds=seconds)
+    return _parse_datetime(value)
 
 
 def load_series(text, time_col=None, temp_col=None, unit="s", start=None):
     """Return a time-sorted list of (time, temp_c). Time is a naive UTC
     datetime for dated logs, or seconds since the logger started for logs
     that only count time (unless start is given)."""
+    if start is not None and start.tzinfo is not None:
+        start = start.astimezone(timezone.utc).replace(tzinfo=None)
     header, rows = read_table(text)
     i_time = _column(header, time_col, (
         lambda h: h in ("ms", "time", "timestamp", "datetime", "date_time"),
@@ -454,23 +464,42 @@ def load_history(database, device=None):
     return device.lower(), out
 
 
-def expected_minutes(data, interval, nearly_full=80, low_battery_min=60, full_min=5):
-    """The rev A firmware's next interval after this uplink."""
+# US915 data-rate airtime floors from firmware/TrashSensorRAK3172/measurement.h
+# (minIntervalForAirtime(dr), minutes).
+US915_DR_MIN_INTERVAL = {0: 20, 1: 10, 2: 6, 3: 4, 4: 2}
+
+
+def expected_minutes(data, interval, nearly_full=80, low_battery_min=60, full_min=5, min_interval=0):
+    """The rev A firmware's next interval after this uplink (measurement.h)."""
+    if not math.isfinite(interval) or interval <= 0:
+        raise ValueError("interval must be greater than 0")
+    if not math.isfinite(min_interval) or min_interval < 0:
+        raise ValueError("min_interval must not be negative")
+    minutes = interval
     if data.get("low_battery"):
-        return low_battery_min
-    fill = data.get("fill_percent")
-    if fill is not None and fill >= nearly_full and not data.get("lid_closed"):
-        return full_min
-    return interval
+        minutes = max(minutes, low_battery_min)
+    else:
+        fill = data.get("fill_percent")
+        if fill is not None and fill >= nearly_full and not data.get("lid_closed"):
+            minutes = min(minutes, full_min)
+    return max(minutes, min_interval)
 
 
-def summarize_pilot(readings, interval=15):
+def summarize_pilot(readings, interval=15, min_interval=0, dr=None):
+    if not math.isfinite(interval) or interval <= 0:
+        raise ValueError("interval must be greater than 0")
+    if not math.isfinite(min_interval) or min_interval < 0:
+        raise ValueError("min_interval must not be negative")
+    if dr is not None:
+        if dr not in US915_DR_MIN_INTERVAL:
+            raise ValueError(f"unsupported US915 data rate {dr!r} (expected 0-4)")
+        min_interval = max(min_interval, US915_DR_MIN_INTERVAL[dr])
     if not readings:
         raise ValueError("no readings")
     missing, longest, outages = 0, 0.0, []
     for (t0, d0), (t1, _) in zip(readings, readings[1:]):
         gap = _seconds(t0, t1) / 60.0
-        expect = expected_minutes(d0, interval)
+        expect = expected_minutes(d0, interval, min_interval=min_interval)
         missing += max(0, round(gap / expect) - 1)
         longest = max(longest, gap)
         if gap > 1.5 * expect:
@@ -558,6 +587,10 @@ def main(argv=None):
     p.add_argument("db")
     p.add_argument("--device", help="DevEUI as stored by the listener (needed if there are several)")
     p.add_argument("--interval", type=float, default=15, help="configured uplink interval, minutes")
+    p.add_argument("--dr", type=int, choices=sorted(US915_DR_MIN_INTERVAL),
+                   help="US915 data rate (0-4) for the firmware's airtime floor (DR0=20, DR1=10, DR2=6, DR3=4, DR4=2 min)")
+    p.add_argument("--min-interval", type=float, default=None,
+                   help="minimum interval floor in minutes (e.g. airtime floor)")
     p.add_argument("--since", help="ignore uplinks before this ISO time (UTC)")
     p.add_argument("--export", help="write the uplinks to CSV")
 
@@ -568,17 +601,26 @@ def main(argv=None):
         elif args.command == "tempcomp":
             print(format_tempcomp(analyse_tempcomp(_read(args.runs), args.min_span)))
         elif args.command == "pilot":
+            if not math.isfinite(args.interval) or args.interval <= 0:
+                raise ValueError("--interval must be greater than 0")
+            min_interval = 0.0
+            if args.min_interval is not None:
+                if not math.isfinite(args.min_interval) or args.min_interval < 0:
+                    raise ValueError("--min-interval must not be negative")
+                min_interval = args.min_interval
+            since = _parse_datetime(args.since, "--since") if args.since is not None else None
             device, readings = load_history(args.db, args.device)
-            if args.since:
-                since = _parse_time(args.since, "s", None)
+            if since is not None:
                 readings = [r for r in readings if r[0] >= since]
-            print(format_pilot(device, summarize_pilot(readings, args.interval)))
+            print(format_pilot(device, summarize_pilot(readings, args.interval,
+                                                       min_interval=min_interval, dr=args.dr)))
             if args.export:
                 export_history(readings, args.export)
                 print(f"exported: {args.export}")
         else:
-            start = datetime.fromisoformat(args.start) if args.start else None
-            amb_start = datetime.fromisoformat(args.ambient_start) if args.ambient_start else start
+            start = _parse_datetime(args.start, "--start") if args.start is not None else None
+            amb_start = (_parse_datetime(args.ambient_start, "--ambient-start")
+                         if args.ambient_start is not None else start)
             inside = load_series(_read(args.inside), args.time_col, args.temp_col, args.time_unit, start)
             ambient = None
             if args.ambient:

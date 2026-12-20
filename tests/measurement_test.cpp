@@ -76,12 +76,19 @@ static void testAirtime()
 
   // at most REPORT_BURST at once, MAX_REPORTS_PER_DAY in any day
   ReportLimiter limiter;
-  for (uint8_t i = 0; i < REPORT_BURST; i++) assert(limiter.take());
+  for (uint8_t i = 0; i < REPORT_BURST; i++) {
+    assert(limiter.available());
+    assert(limiter.take());
+  }
+  assert(!limiter.available());
   assert(!limiter.take());
   limiter.elapsed(REPORT_REFILL_MIN - 1);
+  assert(!limiter.available());
   assert(!limiter.take());
   limiter.elapsed(1);
+  assert(limiter.available());
   assert(limiter.take());
+  assert(!limiter.available());
   assert(!limiter.take());
   limiter.elapsed(10000);                  // a long quiet spell refills only the burst
   uint8_t sent = 0;
@@ -146,6 +153,43 @@ static void testSettingsReport()
   assert(out[0] == 0x5F);
 }
 
+static void testSettingsValid()
+{
+  TestSettings s = defaults();
+  assert(settingsValid(s));
+
+  // Valid boundary values.
+  TestSettings minValid = { MIN_INTERVAL_MIN, SENSOR_MIN_MM + 1, SENSOR_MIN_MM, 0 };
+  assert(settingsValid(minValid));
+  minValid.lidMm = SENSOR_MIN_MM;
+  assert(settingsValid(minValid));
+  TestSettings maxValid = { MAX_INTERVAL_MIN, SENSOR_MAX_MM, SENSOR_MAX_MM - 1, SENSOR_MAX_MM - 1 };
+  assert(settingsValid(maxValid));
+
+  // Invalid intervalMin.
+  s = defaults(); s.intervalMin = 0; assert(!settingsValid(s));
+  s = defaults(); s.intervalMin = MIN_INTERVAL_MIN - 1; assert(!settingsValid(s));
+  s = defaults(); s.intervalMin = MAX_INTERVAL_MIN + 1; assert(!settingsValid(s));
+
+  // Invalid emptyMm.
+  s = defaults(); s.emptyMm = 0; assert(!settingsValid(s));
+  s = defaults(); s.emptyMm = SENSOR_MIN_MM; assert(!settingsValid(s));
+  s = defaults(); s.emptyMm = SENSOR_MAX_MM + 1; assert(!settingsValid(s));
+
+  // Invalid fullMm.
+  s = defaults(); s.fullMm = 0; assert(!settingsValid(s));
+  s = defaults(); s.fullMm = SENSOR_MIN_MM - 1; assert(!settingsValid(s));
+  s = defaults(); s.fullMm = s.emptyMm; assert(!settingsValid(s));
+  s = defaults(); s.fullMm = s.emptyMm + 1; assert(!settingsValid(s));
+
+  // Invalid lidMm (0 is allowed; otherwise must be in [SENSOR_MIN_MM, emptyMm - 1]).
+  s = defaults(); s.lidMm = 1; assert(!settingsValid(s));
+  s = defaults(); s.lidMm = SENSOR_MIN_MM - 1; assert(!settingsValid(s));
+  s = defaults(); s.lidMm = s.emptyMm; assert(!settingsValid(s));
+  s = defaults(); s.lidMm = s.emptyMm + 1; assert(!settingsValid(s));
+  s = defaults(); s.lidMm = SENSOR_MAX_MM + 1; assert(!settingsValid(s));
+}
+
 static bool pushFrame(A02FrameParser &parser, uint16_t mm, uint16_t &result, bool valid = true)
 {
   uint8_t hi = mm >> 8, lo = mm & 255;
@@ -153,6 +197,59 @@ static bool pushFrame(A02FrameParser &parser, uint16_t mm, uint16_t &result, boo
   assert(!parser.push(hi, result));
   assert(!parser.push(lo, result));
   return parser.push(uint8_t(0xFF + hi + lo + (valid ? 0 : 1)), result);
+}
+
+static void assertResyncsFromOffset(uint16_t mm, uint8_t offset, bool warm)
+{
+  const uint8_t hi = uint8_t(mm >> 8);
+  const uint8_t lo = uint8_t(mm & 0xFF);
+  const uint8_t csum = uint8_t(0xFF + hi + lo);
+  const uint8_t frame[4] = { 0xFF, hi, lo, csum };
+
+  A02FrameParser parser;
+  uint16_t result = 0;
+  if (warm) {
+    assert(!pushFrame(parser, 800, result)); // consume warmup discard
+  }
+  bool got = false;
+  // Feed up to 4 frames starting mid-frame at `offset` (1, 2, or 3).
+  for (uint8_t i = offset; i < 4 * 4 + offset; i++) {
+    if (parser.push(frame[i % 4], result)) {
+      assert(result == mm);
+      got = true;
+      break;
+    }
+  }
+  assert(got);
+}
+
+static void testMidFrameResync()
+{
+  // Issue #37: distances with lo == 0xFF or csum == 0xFF must not phase-lock
+  // when reading starts mid-frame (offsets 1, 2, 3), including 511 mm where
+  // offset 3 aliases to [FF FF 01 FF] with a valid checksum and out-of-range mm.
+  const uint16_t keyDistances[] = { 255, 511, 1023, 1021 };
+  for (size_t i = 0; i < sizeof(keyDistances) / sizeof(keyDistances[0]); i++) {
+    for (uint8_t offset = 1; offset <= 3; offset++) {
+      assertResyncsFromOffset(keyDistances[i], offset, false);
+      assertResyncsFromOffset(keyDistances[i], offset, true);
+    }
+  }
+
+  // Verify every affected distance across [SENSOR_MIN_MM, SENSOR_MAX_MM] where
+  // lo == 0xFF or csum == 0xFF (and all other distances) resyncs from offsets 1..3.
+  uint16_t affectedCount = 0;
+  for (uint16_t mm = SENSOR_MIN_MM; mm <= SENSOR_MAX_MM; mm++) {
+    uint8_t hi = uint8_t(mm >> 8);
+    uint8_t lo = uint8_t(mm & 0xFF);
+    uint8_t csum = uint8_t(0xFF + hi + lo);
+    if (lo == 0xFF || csum == 0xFF) affectedCount++;
+    for (uint8_t offset = 1; offset <= 3; offset++) {
+      assertResyncsFromOffset(mm, offset, false);
+      assertResyncsFromOffset(mm, offset, true);
+    }
+  }
+  assert(affectedCount >= 32);
 }
 
 int main()
@@ -180,10 +277,9 @@ int main()
   assert(!parser.push(0x12, result));
   assert(!parser.push(0x00, result));
   assert(pushFrame(parser, 800, result) && result == 800);
-  // A frame cut short realigns: the checksum fails, then the next frame parses.
+  // A frame cut short realigns: sliding resync recovers on the very next frame.
   assert(!parser.push(0xFF, result));
   assert(!parser.push(0x03, result));
-  assert(!pushFrame(parser, 900, result));
   assert(pushFrame(parser, 900, result) && result == 900);
 
   // A bad first frame does not use up the warmup discard.
@@ -232,5 +328,7 @@ int main()
   testAirtime();
   testDownlinks();
   testSettingsReport();
+  testSettingsValid();
+  testMidFrameResync();
   std::puts("measurement tests passed");
 }

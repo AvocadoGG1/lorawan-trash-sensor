@@ -136,7 +136,7 @@ static uint16_t settingsSum(const Settings &s)
 static void loadSettings()
 {
   bool ok = api.system.flash.get(0, (uint8_t *)&cfg, sizeof(cfg));
-  if (!ok || cfg.magic != SETTINGS_MAGIC || cfg.sum != settingsSum(cfg)) {
+  if (!ok || cfg.magic != SETTINGS_MAGIC || cfg.sum != settingsSum(cfg) || !settingsValid(cfg)) {
     cfg.magic = SETTINGS_MAGIC;
     cfg.intervalMin = TX_INTERVAL_MIN;
     cfg.emptyMm = EMPTY_DEPTH_MM;
@@ -163,8 +163,10 @@ static bool readTemperature(float &tempC)
   uint8_t hi = Wire.read();
   uint8_t lo = Wire.read();
   int16_t raw = (int16_t)((hi << 8) | lo);
-  tempC = (raw >> 4) * 0.0625f;
-  return tempC > -55.0f && tempC < 125.0f;
+  float t = (raw >> 4) * 0.0625f;
+  if (t <= -55.0f || t >= 125.0f) return false;
+  tempC = t;
+  return true;
 }
 
 // -------------------------------------------------------------- sensor ----
@@ -271,6 +273,8 @@ static uint8_t lastDownlinkResult = DL_NONE;
 static bool reportPending = true;              // one report after joining
 static ReportLimiter reports;
 static uint16_t intervalInUse = TX_INTERVAL_MIN;
+static bool lastLowBattery = false;
+static uint8_t lastFill = UNKNOWN_FILL;
 
 static void armReportTimer()
 {
@@ -337,9 +341,10 @@ static void cycle(void *)
     fill = UNKNOWN_FILL;
   }
 
-  int16_t t10 = (int16_t)(tempC * 10.0f);
-  Serial.printf("dist=%u mm fill=%u %% batt=%u mV temp=%d.%d C flags=0x%02X\r\n",
-                dist, fill, batt, t10 / 10, abs(t10 % 10), flags);
+  int16_t t10 = (int16_t)(tempC * 10.0f + (tempC < 0.0f ? -0.5f : 0.5f));
+  int16_t tAbs = t10 < 0 ? (int16_t)(-t10) : t10;
+  Serial.printf("dist=%u mm fill=%u %% batt=%u mV temp=%s%d.%d C flags=0x%02X\r\n",
+                dist, fill, batt, t10 < 0 ? "-" : "", tAbs / 10, tAbs % 10, flags);
 
   uint8_t p[8];
   p[0] = dist >> 8;
@@ -350,11 +355,19 @@ static void cycle(void *)
   p[5] = flags;
   p[6] = (uint16_t)t10 >> 8;
   p[7] = (uint16_t)t10 & 0xFF;
-  if (!api.lorawan.send(sizeof(p), p, UPLINK_PORT, false))
+  if (!api.lorawan.send(sizeof(p), p, UPLINK_PORT, false)) {
     Serial.println("send failed");
+    if (linkCheck) {
+      api.lorawan.linkcheck.set(0);
+      linkMon.cancelPending();
+    }
+  }
+
+  lastLowBattery = (flags & FLAG_LOW_BATT) != 0;
+  lastFill = fill;
 
   // pick the next interval
-  intervalInUse = nextIntervalMin(flags & FLAG_LOW_BATT, fill, cfg.intervalMin, api.lorawan.dr.get());
+  intervalInUse = nextIntervalMin(lastLowBattery, lastFill, cfg.intervalMin, api.lorawan.dr.get());
   reports.elapsed(intervalInUse);
   if (reportPending) armReportTimer();
   armTimer(intervalInUse * 60UL * 1000UL);
@@ -364,13 +377,15 @@ static void cycle(void *)
 static void sendSettingsReport(void *)
 {
   if (!reportPending || needJoin || !api.lorawan.njs.get()) return;
-  if (!reports.take()) return;                 // daily allowance used up; retried after a reading
+  if (!reports.available()) return;            // daily allowance used up; retried after a reading
   uint8_t p[SETTINGS_REPORT_BYTES];
   encodeSettingsReport(p, cfg, lastDownlinkPort, lastDownlinkResult, intervalInUse);
-  if (api.lorawan.send(sizeof(p), p, SETTINGS_REPORT_PORT, false))
+  if (api.lorawan.send(sizeof(p), p, SETTINGS_REPORT_PORT, false)) {
+    reports.take();
     reportPending = false;
-  else
+  } else {
     Serial.println("settings report failed, retrying after the next reading");
+  }
 }
 
 // ----------------------------------------------------------- callbacks ----
@@ -405,7 +420,13 @@ static void onDownlink(SERVICE_LORA_RECEIVE_T *d)
   if (d->Port == 0 || d->BufferSize == 0) return;   // MAC commands only
   uint8_t result = applyDownlink(cfg, d->Port, d->Buffer, d->BufferSize);
   Serial.printf("downlink port %u: %s\r\n", d->Port, downlinkResultText(result));
-  if (result == DL_OK) saveSettings();
+  if (result == DL_OK) {
+    saveSettings();
+    if (d->Port == 3) {
+      intervalInUse = nextIntervalMin(lastLowBattery, lastFill, cfg.intervalMin, api.lorawan.dr.get());
+      armTimer(intervalInUse * 60UL * 1000UL);
+    }
+  }
   lastDownlinkPort = d->Port;
   lastDownlinkResult = result;
   reportPending = true;
@@ -431,6 +452,7 @@ void setup()
   Serial.println("RecyKOOL fill sensor, rev A board");
   analogReadResolution(12);
   loadSettings();
+  intervalInUse = cfg.intervalMin;
 
   // The module stores its LoRaWAN settings in flash; write only what differs.
   if (api.lorawan.nwm.get() != 1) {

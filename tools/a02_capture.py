@@ -66,10 +66,12 @@ def main(argv=None):
         return 2
 
     splitter = FrameSplitter()
-    out = open(args.out, "w", encoding="utf-8", newline="\n") if args.out else None
+    out = None
     count = 0
     try:
         with serial.Serial(args.port, args.baud, timeout=0.2) as port:
+            if args.out:
+                out = open(args.out, "w", encoding="utf-8", newline="\n")
             print(HEADER)
             if out:
                 out.write(HEADER + "\n")

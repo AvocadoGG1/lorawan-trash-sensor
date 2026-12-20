@@ -1,6 +1,8 @@
 import copy
+import io
 import json
 import os
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -9,13 +11,20 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
-from contextlib import closing
+from contextlib import closing, redirect_stdout
 from datetime import timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from server.history import History, plot_history
-from server.ttn_listener import SettingsReport, make_http_server, mqtt_settings, parse_uplink, post_alert
+from server.history import History, _load_plot_series, plot_history
+from server.ttn_listener import (
+    SettingsReport,
+    make_http_server,
+    mqtt_settings,
+    parse_uplink,
+    post_alert,
+    print_reading,
+)
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -407,3 +416,336 @@ class SettingsReportTests(unittest.TestCase):
         bad_bool = self.settings_event("ttn", lid_mm=True)
         with self.assertRaises(ValueError):
             parse_uplink("ttn", bad_bool)
+
+
+class ReliabilityAndClassifierTests(unittest.TestCase):
+    def test_classify_lid_flag_prints_note_and_alerts_full_to_lid(self):
+        start = parse_uplink("chirpstack", fixture("chirpstack")).timestamp
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "lid.db"
+            history = History(db_path, 95, 150)
+            try:
+                for i, jitter in enumerate((0, 2, -1, 3, -2, 1)):
+                    event = fixture("chirpstack")
+                    event["time"] = (start + timedelta(hours=i)).isoformat()
+                    event["object"].update(distance_mm=1100 + jitter, fill_percent=None, lid_closed=True)
+                    history.record(parse_uplink("chirpstack", event))
+                open_event = fixture("chirpstack")
+                open_event["time"] = (start + timedelta(hours=9)).isoformat()
+                open_event["object"].update(distance_mm=1250, fill_percent=90)
+                history.record(parse_uplink("chirpstack", open_event))
+            finally:
+                history.close()
+
+            heap = fixture("chirpstack")
+            heap["time"] = (start + timedelta(hours=9, minutes=15)).isoformat()
+            heap["object"].update(distance_mm=1075, fill_percent=None, lid_closed=True)
+            heap_file = Path(directory) / "heap.json"
+            heap_file.write_text(json.dumps(heap), encoding="utf-8")
+
+            # Without --classify-lid, default behavior is unchanged (no classifier note or FULL alert).
+            plain_db = Path(directory) / "plain.db"
+            plain_db.write_bytes(db_path.read_bytes())
+            plain_out = run_listener("--source", "chirpstack", "--replay", str(heap_file),
+                                     "--db", str(plain_db), "--full-threshold", "95")
+            self.assertNotIn("lid classifier:", plain_out)
+            self.assertEqual(alerts_in(plain_out), [])
+
+            # With --classify-lid, off-signature heap 15 min after 90% classifies full_to_lid and alerts FULL.
+            classified_out = run_listener("--source", "chirpstack", "--replay", str(heap_file),
+                                          "--db", str(db_path), "--full-threshold", "95", "--classify-lid")
+            self.assertIn("lid classifier: full_to_lid (+2):", classified_out)
+            self.assertEqual(alerts_in(classified_out), ["FULL on pilot-01 (full to lid, 1075mm)"])
+
+            # On-signature reading after 90% stays uncertain and does not fire FULL.
+            on_sig = fixture("chirpstack")
+            on_sig["time"] = (start + timedelta(hours=9, minutes=10)).isoformat()
+            on_sig["object"].update(distance_mm=1101, fill_percent=None, lid_closed=True)
+            on_sig_file = Path(directory) / "on_sig.json"
+            on_sig_file.write_text(json.dumps(on_sig), encoding="utf-8")
+            uncertain_out = run_listener("--source", "chirpstack", "--replay", str(on_sig_file),
+                                         "--db", str(plain_db), "--full-threshold", "95", "--classify-lid")
+            self.assertIn("lid classifier: uncertain (+0):", uncertain_out)
+            self.assertEqual(alerts_in(uncertain_out), [])
+
+    def test_http_stalled_client_times_out_and_next_post_succeeds(self):
+        readings = []
+        server = make_http_server(
+            "127.0.0.1", 0, lambda event: readings.append(parse_uplink("helium", event)), timeout=0.25,
+        )
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}/uplink"
+        body = (FIXTURES / "helium.json").read_bytes()
+        stalled_sockets = []
+        try:
+            # 1. Client connects and sends nothing at all.
+            s1 = socket.create_connection(("127.0.0.1", server.server_port), timeout=5)
+            stalled_sockets.append(s1)
+            with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=5) as response:
+                self.assertEqual(response.status, 204)
+
+            # 2. Client sends headers with Content-Length but stalls mid-body.
+            s2 = socket.create_connection(("127.0.0.1", server.server_port), timeout=5)
+            stalled_sockets.append(s2)
+            s2.sendall(b"POST /uplink HTTP/1.1\r\nHost: localhost\r\nContent-Length: 100\r\n\r\n{")
+            with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=5) as response:
+                self.assertEqual(response.status, 204)
+        finally:
+            for sock in stalled_sockets:
+                sock.close()
+            server.shutdown()
+            server.server_close()
+        self.assertEqual(len(readings), 2)
+
+    def test_http_truncated_body_returns_400(self):
+        readings = []
+        server = make_http_server("127.0.0.1", 0, readings.append, timeout=1)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        thread.start()
+        try:
+            with socket.create_connection(("127.0.0.1", server.server_port), timeout=5) as sock:
+                sock.sendall(b'POST /uplink HTTP/1.0\r\nContent-Length: 50\r\n\r\n{"short":1}')
+                sock.shutdown(socket.SHUT_WR)
+                response = sock.recv(4096)
+            self.assertTrue(response.startswith(b"HTTP/1.0 400"), response)
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertEqual(readings, [])
+
+    def test_http_storage_error_returns_503_and_keeps_serving(self):
+        calls = []
+
+        def flaky_process(event):
+            calls.append(event)
+            if len(calls) == 1:
+                raise sqlite3.OperationalError("database is locked")
+
+        server = make_http_server("127.0.0.1", 0, flaky_process, timeout=1)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}/uplink"
+        body = (FIXTURES / "helium.json").read_bytes()
+        try:
+            with self.assertRaises(urllib.error.HTTPError) as err:
+                urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=5)
+            self.assertEqual(err.exception.code, 503)
+            err.exception.close()
+            with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=5) as response:
+                self.assertEqual(response.status, 204)
+            # NaN in JSON body must be rejected with 400.
+            with self.assertRaises(urllib.error.HTTPError) as nan_err:
+                urllib.request.urlopen(urllib.request.Request(url, data=b'{"fill": NaN}'), timeout=5)
+            self.assertEqual(nan_err.exception.code, 400)
+            nan_err.exception.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertEqual(len(calls), 2)
+
+    def test_post_alert_retries_transient_5xx_and_succeeds(self):
+        statuses = [503, 204]
+        seen = []
+
+        class FlakyWebhook(BaseHTTPRequestHandler):
+            def do_POST(self):
+                seen.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                code = statuses.pop(0) if statuses else 500
+                self.send_response(code)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), FlakyWebhook)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}/alerts"
+        try:
+            post_alert(url, "FULL on pilot-01 (90%)", attempts=3, backoff=0)
+            self.assertEqual(len(seen), 2)
+            self.assertEqual(seen[0], {"text": "FULL on pilot-01 (90%)"})
+
+            # Non-retryable 400 fails on first attempt without retrying.
+            seen.clear()
+            statuses[:] = [400, 204]
+            with self.assertRaises(urllib.error.HTTPError) as err:
+                post_alert(url, "FULL on pilot-01", attempts=3, backoff=0)
+            self.assertEqual(err.exception.code, 400)
+            err.exception.close()
+            self.assertEqual(len(seen), 1)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_parse_uplink_rejects_bool_and_non_finite_values(self):
+        for field in ("battery_v", "distance_mm", "fill_percent", "temperature_c"):
+            for bad_value in (True, False, float("nan"), float("inf"), float("-inf")):
+                with self.subTest(field=field, bad_value=bad_value):
+                    event = fixture("ttn")
+                    event["uplink_message"]["decoded_payload"][field] = bad_value
+                    with self.assertRaises(ValueError):
+                        parse_uplink("ttn", event)
+
+        # Boolean RSSI must be ignored, not treated as int 1.
+        event = fixture("ttn")
+        event["uplink_message"]["rx_metadata"] = [{"rssi": True}]
+        self.assertIsNone(parse_uplink("ttn", event).rssi)
+
+        # Helium string payload with NaN must be rejected.
+        helium = fixture("helium")
+        helium["decoded"]["payload"] = '{"distance_mm": 500, "fill_percent": NaN, "battery_v": 3.7}'
+        with self.assertRaises(ValueError):
+            parse_uplink("helium", helium)
+
+        # Helium reported_at bool/NaN must be rejected.
+        for bad_ts in (True, float("nan"), float("inf")):
+            helium = fixture("helium")
+            helium["reported_at"] = bad_ts
+            with self.assertRaises(ValueError):
+                parse_uplink("helium", helium)
+
+    def test_print_reading_formats_none_values_cleanly(self):
+        event = fixture("chirpstack")
+        event["object"].update(distance_mm=None, fill_percent=None, temperature_c=None, no_echo=True)
+        reading = parse_uplink("chirpstack", event)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            print_reading(reading)
+        output = buf.getvalue()
+        self.assertIn("fill=-  dist=-  batt=3.70V  temp=-", output)
+        self.assertNotIn("None%", output)
+        self.assertNotIn("Nonemm", output)
+
+    def test_history_wal_and_readonly_plot_loading(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "wal.db"
+            history = History(db_path, 80, 150)
+            try:
+                mode = history.db.execute("PRAGMA journal_mode").fetchone()[0]
+                timeout = history.db.execute("PRAGMA busy_timeout").fetchone()[0]
+                self.assertEqual(mode.lower(), "wal")
+                self.assertEqual(timeout, 5000)
+                history.record(parse_uplink("chirpstack", fixture("chirpstack")))
+                # Read-only plot loader succeeds while live WAL writer is still open.
+                series, names = _load_plot_series(db_path)
+                self.assertEqual(len(series[("chirpstack", "0102030405060708")]), 1)
+                self.assertEqual(names[("chirpstack", "0102030405060708")], "pilot-01")
+            finally:
+                history.close()
+
+            # Legacy DB without name column or readings_unique index is read without mutating schema.
+            old_path = Path(directory) / "legacy.db"
+            with closing(sqlite3.connect(old_path)) as old, old:
+                old.executescript("""
+                    CREATE TABLE readings (
+                        source TEXT NOT NULL, device TEXT NOT NULL, received_at TEXT NOT NULL,
+                        fill REAL, battery REAL NOT NULL, rssi INTEGER, decoded TEXT NOT NULL);
+                    INSERT INTO readings VALUES ('chirpstack', 'old-eui', '2026-11-27T10:00:00+00:00',
+                        25, 3.7, -80, '{}');
+                    INSERT INTO readings VALUES ('chirpstack', 'old-eui', '2026-11-27T10:00:00+00:00',
+                        25, 3.7, -80, '{}');
+                """)
+            series, names = _load_plot_series(old_path)
+            self.assertEqual(len(series[("chirpstack", "old-eui")]), 1)
+            self.assertEqual(names, {})
+            with closing(sqlite3.connect(old_path)) as check:
+                cols = {row[1] for row in check.execute("PRAGMA table_info(readings)")}
+            self.assertNotIn("name", cols)
+
+    def test_restart_missing_factor_zero_and_lowered_factor(self):
+        start = parse_uplink("chirpstack", fixture("chirpstack")).timestamp
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "factor.db"
+            history = History(db_path, 80, 150, missing_factor=2.5)
+            try:
+                for index in range(4):
+                    event = fixture("chirpstack")
+                    event["time"] = (start + timedelta(minutes=240 * index)).isoformat()
+                    history.record(parse_uplink("chirpstack", event))
+            finally:
+                history.close()
+
+            last = start + timedelta(minutes=240 * 3)
+
+            # Restarting with lowered factor (1.5 -> 360 min) ignores stale 600 min cache.
+            lowered_db = Path(directory) / "lowered.db"
+            lowered_db.write_bytes(db_path.read_bytes())
+            history = History(lowered_db, 80, 150, missing_factor=1.5)
+            try:
+                self.assertEqual(history.check_missing(last + timedelta(minutes=359)), [])
+                self.assertEqual(len(history.check_missing(last + timedelta(minutes=360))), 1)
+            finally:
+                history.close()
+
+            # Restarting with --missing-factor 0 immediately uses the 150 min floor.
+            history = History(db_path, 80, 150, missing_factor=0)
+            try:
+                self.assertEqual(history.check_missing(last + timedelta(minutes=149)), [])
+                self.assertEqual(len(history.check_missing(last + timedelta(minutes=150))), 1)
+            finally:
+                history.close()
+
+    def test_migrated_db_with_null_missing_after_computes_from_readings(self):
+        start = parse_uplink("chirpstack", fixture("chirpstack")).timestamp
+        with tempfile.TemporaryDirectory() as directory:
+            db_path = Path(directory) / "migrated.db"
+            with closing(sqlite3.connect(db_path)) as old, old:
+                old.executescript("""
+                    CREATE TABLE readings (
+                        source TEXT NOT NULL, device TEXT NOT NULL, received_at TEXT NOT NULL,
+                        fill REAL, battery REAL NOT NULL, rssi INTEGER, decoded TEXT NOT NULL);
+                    CREATE TABLE device_state (
+                        source TEXT NOT NULL, device TEXT NOT NULL, last_seen TEXT NOT NULL,
+                        full INTEGER NOT NULL, low_battery INTEGER NOT NULL, missing INTEGER NOT NULL,
+                        PRIMARY KEY (source, device));
+                """)
+                for index in range(4):
+                    ts = (start + timedelta(minutes=240 * index)).isoformat(timespec="microseconds")
+                    old.execute(
+                        "INSERT INTO readings VALUES ('chirpstack', 'dev-1', ?, 40, 3.7, -80, '{}')",
+                        (ts,),
+                    )
+                last = start + timedelta(minutes=240 * 3)
+                old.execute(
+                    "INSERT INTO device_state VALUES ('chirpstack', 'dev-1', ?, 0, 0, 0)",
+                    (last.isoformat(timespec="microseconds"),),
+                )
+
+            history = History(db_path, 80, 150, missing_factor=2.5)
+            try:
+                cached = history.db.execute(
+                    "SELECT missing_after_s FROM device_state WHERE device='dev-1'"
+                ).fetchone()[0]
+                self.assertIsNone(cached)
+                self.assertEqual(history.check_missing(last + timedelta(minutes=250)), [])
+                self.assertEqual(history.check_missing(last + timedelta(minutes=599)), [])
+                self.assertEqual(len(history.check_missing(last + timedelta(minutes=600))), 1)
+            finally:
+                history.close()
+
+    def test_out_of_order_reading_preserves_newer_device_name(self):
+        start = parse_uplink("chirpstack", fixture("chirpstack")).timestamp
+        history = History(":memory:", 80, 150)
+        try:
+            newer = fixture("chirpstack")
+            newer["deviceInfo"]["deviceName"] = "bin-new"
+            newer["time"] = (start + timedelta(hours=2)).isoformat()
+            history.record(parse_uplink("chirpstack", newer))
+
+            older = fixture("chirpstack")
+            older["deviceInfo"]["deviceName"] = "bin-old"
+            older["time"] = (start + timedelta(hours=1)).isoformat()
+            self.assertEqual(history.record(parse_uplink("chirpstack", older)), [])
+
+            saved_name = history.db.execute(
+                "SELECT name FROM device_state WHERE source='chirpstack' AND device='0102030405060708'"
+            ).fetchone()[0]
+            self.assertEqual(saved_name, "bin-new")
+            alerts = history.check_missing(start + timedelta(hours=5))
+            self.assertEqual(len(alerts), 1)
+            self.assertIn("bin-new", alerts[0])
+            self.assertNotIn("bin-old", alerts[0])
+        finally:
+            history.close()

@@ -22,7 +22,7 @@
 
 **Gasket:** press **2 mm rubber O-ring cord** or **2 mm foam weatherstrip tape** into the groove on the underside of the lid. No printed gasket is needed.
 
-**USB port:** plug it with a store-bought **silicone micro-USB dust plug**, or set `usb_port = false` and charge by opening the lid.
+**USB port (v2):** plug it with a store-bought **silicone micro-USB dust plug**, or set `usb_port = false` and charge by opening the lid. (In v3, USB-C is internal-only—see below.)
 
 **Hardware (v2):**
 - 4 × M3×16 self-tapping screws
@@ -37,14 +37,14 @@
 
 The box hangs with its floor facing the bins. Other views: [from below](../enclosure/v3/preview_bottom.png), [inside](../enclosure/v3/preview_inside.png), [wall mount](../enclosure/v3/preview_wall.png). **It has not been printed.** The board's 3D model from KiCad was checked against the box mesh and nothing collides.
 
-- **Box:** about 100 × 88 × 27 mm (112 × 100 mm across the screw lobes, 143 mm long with the probe clamp). Inside are four 5 mm standoffs for the board, a wiring bay beside the screw terminal, and a bay for the battery pack.
+- **Box:** about 105 × 103 × 27 mm (116 × 114 mm across the screw lobes, 147 mm long with the probe clamp). Walls are 5.6 mm thick to give a 1.7 mm land on both sides of the lid's 2.2 mm O-ring groove, with an internal 45° self-supporting locknut recess reducing the local wall to 3.2 mm at the PG7 gland. Inside are four 5 mm standoffs for the board, a wiring bay beside the screw terminal, ≥ 10 mm clear space ahead of the Qwiic (`J5`) connector, and a bay for the battery pack.
 - **Antenna:** the board's SMA connector passes down through the floor. An O-ring and the connector's own nut seal it from outside, and the nut also clamps that corner of the board.
-- **Probe:** a PG7 gland in the end wall takes the cable. The modeled split clamp holds a cylindrical probe 104 mm from the antenna. Fit a two-ear bracket for the listed DFRobot SEN0311 before deployment.
-- **Lid:** screw-down with a gasket groove, and four blind M3 bosses for the mount.
+- **Probe:** a PG7 gland in the end wall takes the cable. The modeled split clamp holds a cylindrical probe 106 mm from the antenna. Fit a two-ear bracket for the listed DFRobot SEN0311 before deployment.
+- **Lid:** 3.6 mm thick, screw-down with a 2.2 × 1.5 mm gasket groove (1.7 mm outer wall, ≥ 1.8 mm roof above the groove everywhere including the top chamfer), and four blind M3 bosses for the mount.
 - **Mounts:** `mount_pole` has a V saddle and slots for two hose clamps; it fits round and square poles. `mount_wall` has four screw holes. Both are L-shaped, so the box stays level, and their top plate shades the box and the probe.
-- **USB-C** is inside; charge with the lid off. `usb_port = true` adds an opening in line with the socket, which then needs a plug.
+- **USB-C (`J1`)** is internal-only because the receptacle sits 27 mm inside the right end wall behind the wiring bay, making an external wall cutout unreachable. Charge on the bench with the lid off, or wire a solar panel through the PG7 cable gland to `J4` to keep the case weatherproof.
 
-Print the mounts on their side, as exported, with a brim. They stand 150 mm tall. Use ASA or PETG in a light colour.
+Print the mounts on their side, as exported, with a brim. They stand 155 mm tall. Use ASA or PETG in a light colour.
 
 Hardware:
 - 4 × M3×16 self-tapping screws (lid), 4 × M3×6 (board), 4 × M3×10 (mount to lid)
@@ -68,6 +68,6 @@ Assembly:
 
 The animation shows how the parts stack. It does not follow the working order above: on site the mount goes on the pole before the box hangs from it.
 
-Mount the box so the pole is behind the long wall on the battery side (the mount does this). That keeps the antenna about 85 mm from a metal pole. Tilt the antenna away from the probe's 60 degree beam.
+Mount the box so the pole is behind the long wall on the battery side (the mount does this). That keeps the antenna about 99 mm from a metal pole. Tilt the antenna away from the probe's 60 degree beam.
 
 To change a dimension, edit `enclosure/v3/trash_sensor_v3.scad` and run `python enclosure/v3/export.py`, which writes the STL, 3MF and picture files. It needs OpenSCAD.

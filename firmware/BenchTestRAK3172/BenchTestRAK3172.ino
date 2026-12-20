@@ -29,6 +29,8 @@
  * them in step if the board changes.
  */
 
+#include "battery.h"
+
 static const int BENCH_MODE = 1;     // 1 = probe log, 2 = temperature log
 #define LOG_INTERVAL_S      60        // mode 2: seconds between temperature readings
 #define STATUS_INTERVAL_MS  10000     // mode 1: how often to print a battery comment line
@@ -45,7 +47,10 @@ static const int BENCH_MODE = 1;     // 1 = probe log, 2 = temperature log
 
 #define SENSOR_ASSUMED_TEMP_C  20.0f
 #define TMP1075_ADDR           0x48
-#define VDD_MV                 3300UL
+#define VDD_NOMINAL_MV         3300UL   // used only if the VREFINT reading is unusable
+#define BATT_SAMPLES           4
+#define ADC_PIN_VREFINT        254      // UDRV_ADC_CHANNEL_VREFINT (RUI3 udrv_adc.h)
+#define VREFINT_CAL_ADDR       0x1FFF75AAUL
 
 static bool readTemperature(float &tempC)
 {
@@ -56,15 +61,23 @@ static bool readTemperature(float &tempC)
   uint8_t hi = Wire.read();
   uint8_t lo = Wire.read();
   int16_t raw = (int16_t)((hi << 8) | lo);
-  tempC = (raw >> 4) * 0.0625f;
-  return tempC > -55.0f && tempC < 125.0f;
+  float t = (raw >> 4) * 0.0625f;
+  if (t <= -55.0f || t >= 125.0f) return false;
+  tempC = t;
+  return true;
 }
 
 static uint16_t readBatteryMv()
 {
-  uint32_t sum = 0;
-  for (uint8_t i = 0; i < 4; i++) sum += analogRead(PIN_VBAT);
-  return (uint16_t)(sum * VDD_MV * 2 / (4UL * 4096UL));
+  uint32_t vref = 0, sense = 0;
+  for (uint8_t i = 0; i < BATT_SAMPLES; i++) {
+    vref += analogRead(ADC_PIN_VREFINT);
+    sense += analogRead(PIN_VBAT);
+  }
+  uint16_t cal = *(const volatile uint16_t *)VREFINT_CAL_ADDR;
+  uint32_t vdda = vddaFromVrefint(vref, BATT_SAMPLES, cal);
+  if (vdda == 0) vdda = VDD_NOMINAL_MV;
+  return batteryMvFromAdc(sense, BATT_SAMPLES, vdda);
 }
 
 static bool externalPower()
@@ -99,7 +112,20 @@ static float lastTemp = SENSOR_ASSUMED_TEMP_C;
 static bool lastTempOk = false;
 static uint32_t lastTempMs = 0, lastStatusMs = 0;
 
-static void printFrame()
+static void resyncFrame()
+{
+  for (uint8_t i = 1; i < sizeof(frame); i++) {
+    if (frame[i] == 0xFF) {
+      uint8_t n = (uint8_t)(sizeof(frame) - i);
+      for (uint8_t j = 0; j < n; j++) frame[j] = frame[i + j];
+      frameLen = n;
+      return;
+    }
+  }
+  frameLen = 0;
+}
+
+static bool printFrame()
 {
   uint16_t mm = ((uint16_t)frame[1] << 8) | frame[2];
   bool ok = (uint8_t)(frame[0] + frame[1] + frame[2]) == frame[3];
@@ -113,6 +139,7 @@ static void printFrame()
   }
   Serial.print("\r\n");
   blink();
+  return ok && mm <= 4500;
 }
 
 static void setupProbe()
@@ -142,8 +169,8 @@ static void loopProbe()
     if (frameLen == 0 && b != 0xFF) continue;  // wait for a frame start
     frame[frameLen++] = b;
     if (frameLen == 4) {
-      printFrame();
-      frameLen = 0;
+      if (printFrame()) frameLen = 0;
+      else resyncFrame();
     }
   }
   delay(2);

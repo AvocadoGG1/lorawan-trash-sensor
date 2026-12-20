@@ -81,6 +81,28 @@ class ClassifyTests(unittest.TestCase):
         history = closures(0) + [open_(9, 90)]
         self.assertEqual(classify(lid(10, LID_MM + 1), history).label, UNCERTAIN)
 
+    def test_short_intervals_at_high_fill_do_not_penalize_fill_rate(self):
+        for interval_min in (5, 15):
+            dt = interval_min / 60
+            for prior_fill in (85, 90, 95, 97):
+                with self.subTest(interval_min=interval_min, prior_fill=prior_fill):
+                    history = closures(0) + [open_(9, prior_fill)]
+                    off_sig = classify(lid(9 + dt, LID_MM - 25), history)
+                    self.assertEqual(off_sig.label, FULL_TO_LID)
+                    self.assertEqual(off_sig.score, 2)
+
+                    on_sig = classify(lid(9 + dt, LID_MM + 1), history)
+                    self.assertEqual(on_sig.label, UNCERTAIN)
+                    self.assertEqual(on_sig.score, 0)
+
+                    no_sig = classify(lid(9 + dt, LID_MM - 25), [open_(9, prior_fill)])
+                    self.assertEqual(no_sig.label, UNCERTAIN)
+                    self.assertEqual(no_sig.score, 1)
+
+        # Below high_fill, short intervals still trigger the implausible fill-rate penalty.
+        below = classify(lid(9 + 15 / 60, LID_MM - 25), closures(0) + [open_(9, 80)])
+        self.assertEqual(below.label, LID_CLOSED)
+
     def test_matching_lid_signature_alone_means_closed(self):
         history = closures(0) + [open_(1.5, 30)]
         self.assertEqual(classify(lid(30), history).label, LID_CLOSED)
@@ -156,6 +178,41 @@ class DatabaseTests(unittest.TestCase):
             self.assertIn("lid_closed", result.stdout)
             with closing(sqlite3.connect(path)) as db:
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM readings").fetchone()[0], 2)
+
+    def test_missing_or_invalid_db_does_not_create_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / "does-not-exist.db"
+            with self.assertRaises(FileNotFoundError):
+                readings_from_db(missing)
+            self.assertFalse(missing.exists())
+
+            cli = subprocess.run([sys.executable, str(SCRIPT), "--db", str(missing)],
+                                 capture_output=True, text=True)
+            self.assertNotEqual(cli.returncode, 0)
+            self.assertIn("does not exist", cli.stderr)
+            self.assertNotIn("Traceback", cli.stderr)
+            self.assertFalse(missing.exists())
+
+            corrupt = Path(folder) / "not-a-db.db"
+            corrupt.write_text("not sqlite data", encoding="utf-8")
+            bad = subprocess.run([sys.executable, str(SCRIPT), "--db", str(corrupt)],
+                                 capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertNotIn("Traceback", bad.stderr)
+
+    def test_reads_live_wal_db_readonly(self):
+        from server.ttn_listener import Reading as Uplink
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "wal.db"
+            history = History(str(path), 80, 150)
+            try:
+                history.record(Uplink("ttn", "pilot-01", "pilot-01", at(9),
+                                      {"distance_mm": 1300, "fill_percent": 90, "battery_v": 3.9}, -80))
+                series = readings_from_db(path)
+                self.assertEqual(len(series[("ttn", "pilot-01")]), 1)
+            finally:
+                history.close()
 
 
 if __name__ == "__main__":

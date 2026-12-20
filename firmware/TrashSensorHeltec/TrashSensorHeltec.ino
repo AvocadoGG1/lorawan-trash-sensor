@@ -117,13 +117,14 @@ bool isTxConfirmed = false;
 uint8_t appPort = 2;
 uint8_t confirmedNbTrials = 1;        // one attempt per confirmed link check; LinkMonitor counts misses
 
-// Join retries back off (10 min, then hourly, then every 6 h; lorawan_link.h).
+// Join retries back off (10 min, then hourly, then every 12 h for CubeCell's
+// 16-trial US915 join burst; lorawan_link.h).
 // Every LINK_CHECK_EVERY uplinks one is sent confirmed; after
 // LINK_CHECK_MAX_MISSED unanswered checks in a row the node joins again.
 #define LINK_CHECK_EVERY       16     // 4 h at the 15 min interval
 #define LINK_CHECK_MAX_MISSED  3
 
-static JoinBackoff joinBackoff;
+static JoinBackoff joinBackoff(JOIN_RETRY_AFTER_11H_BURST_SEC);
 static LinkMonitor linkMon(LINK_CHECK_EVERY, LINK_CHECK_MAX_MISSED);
 
 extern LoRaMacPrimitives_t LoRaMacPrimitive;
@@ -158,7 +159,7 @@ static uint16_t settingsSum(const Settings &s)
 static void loadSettings()
 {
   FLASH_read_at(SETTINGS_ADDR, (uint8_t *)&cfg, sizeof(cfg));
-  if (cfg.magic != SETTINGS_MAGIC || cfg.sum != settingsSum(cfg)) {
+  if (cfg.magic != SETTINGS_MAGIC || cfg.sum != settingsSum(cfg) || !settingsValid(cfg)) {
     cfg.magic = SETTINGS_MAGIC;
     cfg.intervalMin = TX_INTERVAL_MIN;
     cfg.emptyMm = EMPTY_DEPTH_MM;
@@ -187,6 +188,8 @@ static bool reportDue = false;                  // the next send is the report
 static bool sentReport = false;                 // the last send was the report
 static ReportLimiter reports;
 static uint16_t intervalInUse = TX_INTERVAL_MIN;
+static bool lastLowBattery = false;
+static uint8_t lastFill = UNKNOWN_FILL;
 
 // -------------------------------------------------------------- sensor ----
 static void sensorPower(bool on)
@@ -267,6 +270,21 @@ static void printSettings()
                 cfg.intervalMin, cfg.emptyMm, cfg.fullMm, cfg.lidMm, cfg.lidMm ? "" : " (off)");
 }
 
+// Strict unsigned 16-bit decimal parser: rejects empty strings, signs,
+// whitespace/trailing non-digits, and values > 65535.
+static bool parseUint16(const char *s, uint16_t &out)
+{
+  if (!s || !*s) return false;
+  uint32_t acc = 0;
+  for (const char *p = s; *p; p++) {
+    if (*p < '0' || *p > '9') return false;
+    acc = acc * 10UL + (uint32_t)(*p - '0');
+    if (acc > 65535UL) return false;
+  }
+  out = (uint16_t)acc;
+  return true;
+}
+
 // Serial commands, one per line:
 //   lid here | lid <mm> | lid off    empty here | empty <mm>
 //   full <mm>    interval <min>      show    go (leave install mode now)
@@ -274,21 +292,36 @@ static void printSettings()
 static bool handleCommand(char *cmd, uint16_t lastDist, const char *&note)
 {
   char *arg = strchr(cmd, ' ');
-  if (arg) *arg++ = 0;
-  bool here = arg && !strcmp(arg, "here");
-  bool off = arg && !strcmp(arg, "off");
-  uint16_t v = here ? lastDist : (off ? 0 : (arg ? (uint16_t)atoi(arg) : 0));
-  bool ok;
-
+  if (arg) {
+    *arg++ = 0;
+    while (*arg == ' ') arg++;
+  }
   if (!strcmp(cmd, "go")) return true;
   if (!strcmp(cmd, "show")) { printSettings(); return false; }
-  if (here && lastDist == 0) { Serial.println("no reading to use"); note = "no reading to use"; return false; }
 
-  if (!strcmp(cmd, "lid"))           ok = (here || off || arg) && setLid(v);
-  else if (!strcmp(cmd, "empty"))    ok = arg && setEmpty(v);
-  else if (!strcmp(cmd, "full"))     ok = arg && setFull(v);
-  else if (!strcmp(cmd, "interval")) ok = arg && setInterval(v);
-  else {
+  uint16_t v = 0;
+  bool ok = false;
+  if (!strcmp(cmd, "lid")) {
+    if (arg && !strcmp(arg, "here")) {
+      if (lastDist == 0) { Serial.println("no reading to use"); note = "no reading to use"; return false; }
+      ok = setLid(lastDist);
+    } else if (arg && !strcmp(arg, "off")) {
+      ok = setLid(0);
+    } else if (parseUint16(arg, v)) {
+      ok = setLid(v);
+    }
+  } else if (!strcmp(cmd, "empty")) {
+    if (arg && !strcmp(arg, "here")) {
+      if (lastDist == 0) { Serial.println("no reading to use"); note = "no reading to use"; return false; }
+      ok = setEmpty(lastDist);
+    } else if (parseUint16(arg, v)) {
+      ok = setEmpty(v);
+    }
+  } else if (!strcmp(cmd, "full")) {
+    if (parseUint16(arg, v)) ok = setFull(v);
+  } else if (!strcmp(cmd, "interval")) {
+    if (parseUint16(arg, v)) ok = setInterval(v);
+  } else {
     Serial.println("commands: lid here|<mm>|off, empty here|<mm>, full <mm>, interval <min>, show, go");
     return false;
   }
@@ -318,14 +351,23 @@ static void installMode()
     uint8_t valid = 0;
     dist = readDistance(valid);
     uint16_t batt = getBatteryVoltage();
-    uint32_t left = INSTALL_SEC - (millis() - start) / 1000;
+    uint32_t elapsed = (millis() - start) / 1000UL;
+    uint32_t left = elapsed < INSTALL_SEC ? INSTALL_SEC - elapsed : 0;
     Serial.printf("install: dist=%u mm (%u/%u) batt=%u mV%s\r\n", dist, valid, N_SAMPLES, batt,
                   isLidClosed(dist, cfg.lidMm) ? " LID" : "");
 
     bool keyUp = digitalRead(USER_KEY) == HIGH;
     if (keyWasUp && !keyUp) {                     // a fresh press, not a stuck-low pin
-      if (dist && setLid(dist)) { saveSettings(); note = "lid saved"; printSettings(); }
-      else note = "no reading to use";
+      if (dist == 0) {
+        note = "no reading to use";
+      } else if (setLid(dist)) {
+        saveSettings();
+        note = "lid saved";
+        printSettings();
+      } else {
+        note = "lid >= empty";
+        Serial.println("refused: lid must be < empty");
+      }
     }
     keyWasUp = keyUp;
 
@@ -400,7 +442,9 @@ static void prepareTxFrame()
   appData[6] = (uint16_t)t10 >> 8;
   appData[7] = (uint16_t)t10 & 0xFF;
 
-  intervalInUse = nextIntervalMin(flags & FLAG_LOW_BATT, fill, cfg.intervalMin, currentDataRate());
+  lastLowBattery = (flags & FLAG_LOW_BATT) != 0;
+  lastFill = fill;
+  intervalInUse = nextIntervalMin(lastLowBattery, lastFill, cfg.intervalMin, currentDataRate());
   appTxDutyCycle = intervalInUse * 60UL * 1000UL;
 }
 
@@ -469,11 +513,18 @@ void downLinkDataHandle(McpsIndication_t *d)
   if (d->Port == 0 || d->BufferSize == 0) return;   // MAC commands only
   uint8_t result = applyDownlink(cfg, d->Port, d->Buffer, d->BufferSize);
   Serial.printf("downlink port %u: %s\r\n", d->Port, downlinkResultText(result));
-  if (result == DL_OK) saveSettings();
+  if (result == DL_OK) {
+    saveSettings();
+    if (d->Port == 3) {
+      intervalInUse = nextIntervalMin(lastLowBattery, lastFill, cfg.intervalMin, currentDataRate());
+      appTxDutyCycle = intervalInUse * 60UL * 1000UL;
+    }
+  }
   lastDownlinkPort = d->Port;
   lastDownlinkResult = result;
   reportPending = true;
   if (bookReport()) LoRaWAN.cycle(REPORT_DELAY_MS);
+  else if (result == DL_OK && d->Port == 3) LoRaWAN.cycle(appTxDutyCycle + randr(0, APP_TX_DUTYCYCLE_RND));
 }
 
 // ---------------------------------------------------------------- main ----
@@ -489,7 +540,11 @@ void setup()
   delay(200);
   Serial.println("RecyKOOL fill sensor, Heltec CubeCell prototype");
   loadSettings();
+  intervalInUse = cfg.intervalMin;
+  appTxDutyCycle = intervalInUse * 60UL * 1000UL;
   installMode();
+  intervalInUse = cfg.intervalMin;
+  appTxDutyCycle = intervalInUse * 60UL * 1000UL;
   deviceState = DEVICE_STATE_INIT;
   LoRaWAN.ifskipjoin();
   installJoinHook();

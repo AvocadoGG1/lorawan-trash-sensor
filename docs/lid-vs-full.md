@@ -41,7 +41,7 @@ What this means for the problem:
 A, B and C cost nothing in hardware, need no firmware or payload change, and fail in different ways, so they combine well. Each one adds a vote, and the hard rules decide alone:
 
 - **Hard rule:** a lid-height reading followed by a clearly lower open reading, with no pickup in between, was the lid.
-- **Strong vote for the lid:** reaching lid height since the last open reading or pickup would need an implausible fill rate.
+- **Strong vote for the lid:** when the last open reading was below the nearly-full threshold (or after a pickup), reaching lid height would need an implausible fill rate. Once the bin is already at or above the nearly-full threshold (85 %), short reporting intervals (5–15 min) are not penalized by the fill-rate rule.
 - **One vote for full each:** the last open reading was already nearly full, the next open reading is still nearly full, or the distance is outside the learned lid window.
 - **One vote for the lid:** the distance matches the learned lid window.
 
@@ -51,11 +51,15 @@ D tells us something only if the bench test shows a clear gap between lid and he
 
 ## Recommendation
 
-1. **Now, in software: combine A, B and C on the server.** This PR adds a prototype, [`server/lid_classifier.py`](../server/lid_classifier.py). It is a pure function that labels each "lid closed" uplink as `lid_closed`, `full_to_lid` or `uncertain`, with the reasons. It uses earlier readings, optionally later readings (hindsight) and pickup times. It doesn't need a firmware or payload change, and it doesn't change the listener yet. Run it against the pilot history:
+1. **Now, in software: combine A, B and C on the server.** [`server/lid_classifier.py`](../server/lid_classifier.py) is a pure function that labels each "lid closed" uplink as `lid_closed`, `full_to_lid` or `uncertain`, with the reasons. It uses earlier readings, optionally later readings (hindsight) and pickup times, and needs no firmware or payload change. Run it standalone against the pilot history:
    ```sh
    python server/lid_classifier.py --db pilot.db --pickup 2026-12-01T07:00 [--hindsight]
    ```
-   Hooking it into the listener's alerts is a follow-up. It should count `full_to_lid` as full, and `uncertain` after a nearly full reading as "possibly full".
+   Or enable live classification in the listener with `--classify-lid` (recommended with `--db` so the learned lid signature persists across restarts):
+   ```sh
+   python server/ttn_listener.py --db pilot.db --classify-lid
+   ```
+   When `--classify-lid` is enabled, each `lid_closed` uplink prints its classification and reasons, and `full_to_lid` counts as full for `FULL` alerts. Optional "possibly full" alerting on `uncertain` readings remains a follow-up once bench/pilot thresholds are confirmed.
 2. **First, bench-test the lid signature (Test 1 below).** It decides whether vote A is worth anything at the site and sets its window. The frame-spread measurements for D are collected in the same session at almost no extra cost.
 3. **If the site's lids are plastic, bench-test the radar (Test 2).** It is the only candidate that can be right in the case software can't decide. If the lids are steel, drop G and consider H once the bin layout is known (#3).
 4. Don't pursue E (impossible with this probe), I (not allowed) or F (unless Test 1 shows an angled probe is needed anyway for other reasons).

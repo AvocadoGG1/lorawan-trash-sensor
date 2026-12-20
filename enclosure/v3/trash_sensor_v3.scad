@@ -54,27 +54,30 @@ bat_l = 69;  bat_w = 37;  bat_h = 18;
 probe_d = 22.0;             // diameter of the body where the clamp grips
 clamp_h = 14;               // clamp height
 clamp_t = 4;                // clamp wall
-probe_y = 34;               // clamp centre along the end wall
+probe_y = 36;               // clamp centre along the end wall
 
 /* [Ports] */
 gland_d = 12.7;             // PG7 thread (12.5 mm)
-gland_y = 70;               // gland centre along the end wall
+gland_y = 78;               // gland centre along the end wall
+gland_wall = 3.2;           // local wall thickness at PG7 via internal locknut recess
+gland_recess = 20;          // width of internal PG7 locknut recess (clears 17.3 mm hex nut)
 sma_d = 6.6;                // 1/4"-36 thread + clearance
 sma_boss_d = 12;
 oring_d = 9.6;              // pocket for a 6 x 1.5 mm O-ring under the SMA nut
 oring_depth = 1.1;
-usb_port = false;           // true = opening in the end wall in line with USB-C
-usb_w = 13;  usb_h = 8;     // (needs a silicone plug; default is lid-off charging)
+// USB-C (J1) sits 27 mm inside the right end wall behind the wiring bay, so an
+// external cutout is unreachable; charge on the bench with the lid off, or
+// wire a solar panel through the PG7 gland to J4.
 
 /* [Box] */
-wall = 3.2;
+wall = 5.6;                 // >= 1.7 mm wall on both sides of the 2.2 mm gasket groove
 floor_t = 3.0;
-lid_t = 3.0;
+lid_t = 3.6;                // >= 1.8 mm roof above groove everywhere (incl. top chamfer)
 cl = 0.5;
 in_x = 94;                  // inside length
-in_y = 82;                  // inside width
+in_y = 92;                  // inside width (includes >= 10 mm Qwiic J5 plug clearance)
 in_z = 24;                  // inside depth
-corner_r = 6;
+corner_r = 8.4;             // preserves 2.8 mm inner fillet and concentric gasket walls
 chamfer = 1.2;
 
 /* [Look] */
@@ -91,14 +94,14 @@ gk_groove_d = cord_d * 0.75;
 
 /* [Screw lobes] */
 lobe_r = 4.5;
-lobe_out = 1.5;
+lobe_out = 0.8;
 lobe_fillet = 3;
 pilot_d = 2.6;              // M3 self-tapping
 screw_d = 3.4;              // M3 clearance
 
 /* [Mount bosses on the lid] */
 mount_px = 60;              // boss pattern along x
-mount_py = 50;              // boss pattern along y
+mount_py = 56;              // boss pattern along y
 mount_boss_h = 8;
 
 /* [Mounts] */
@@ -130,8 +133,8 @@ pcb_z = floor_t + standoff_h;                 // underside of the board
 sma_boss_h = standoff_h - sma_base_h;         // boss meets the connector body
 
 bat_x = wall + 1.0;
-bat_y = pcb_y + pcb_w + 2.2;
-gland_z = floor_t + in_z/2;
+bat_y = pcb_y + pcb_w + 12.2;                 // >= 10 mm clear ahead of Qwiic J5 (and ribs)
+gland_z = floor_t + in_z/2 - 1.0;             // 14 mm: leaves room for 45 deg locknut recess roof
 
 probe_bore = probe_d + 0.4;
 probe_x = out_x + probe_bore/2 + 1.0;         // clamp centre
@@ -235,9 +238,10 @@ module box() {
         cylinder(d = standoff_d, h = standoff_h + 0.02);
       // boss that meets the SMA connector body from below
       translate(concat(bp(sma_pos), [floor_t - 0.02])) cylinder(d = sma_boss_d, h = sma_boss_h + 0.02);
-      // battery: rail on the board side, stop at the wiring-bay end
-      for (fx = [0.08, 0.62]) translate([bat_x + bat_l*fx, bat_y - cl - 1.2, floor_t - 0.02])
-        cube([bat_l*0.3, 1.2, 10.02]);
+      // battery: split rail on the board side (clear of Qwiic J5 at x=22..31 mm
+      // from PCB left edge and >= 10.5 mm from PCB edge), stop at wiring-bay end
+      translate([bat_x + 3.5, bat_y - cl - 1.2, floor_t - 0.02]) cube([15.0, 1.2, 10.02]);
+      translate([bat_x + bat_l*0.62, bat_y - cl - 1.2, floor_t - 0.02]) cube([bat_l*0.3, 1.2, 10.02]);
       translate([bat_x + bat_l + cl, bat_y + bat_w*0.2, floor_t - 0.02]) cube([1.2, bat_w*0.6, 10.02]);
       clamp_body();
     }
@@ -248,12 +252,21 @@ module box() {
     // SMA barrel through boss and floor, O-ring pocket outside
     translate(concat(bp(sma_pos), [-1])) cylinder(d = sma_d, h = floor_t + sma_boss_h + 2);
     translate(concat(bp(sma_pos), [-0.01])) cylinder(d = oring_d, h = oring_depth + 0.01);
-    // PG7 gland through the right end wall
+    // PG7 gland through the right end wall, with an internal locknut recess
+    // (45 deg self-supporting roof) so the gland threads onto a 3.2 mm wall
     translate([out_x - wall - 1, gland_y, gland_z]) rotate([0, 90, 0]) cylinder(d = gland_d, h = wall + 2);
-    // optional opening in line with the USB-C socket
-    if (usb_port)
-      translate([out_x - wall - 1, pcb_y + pcb_w - usb_y - usb_w/2, pcb_z + pcb_t + 1.6 - usb_h/2])
-        cube([wall + 12, usb_w, usb_h]);
+    if (wall > gland_wall) {
+      recess_d = wall - gland_wall;
+      recess_bot = gland_z - 9.5;
+      recess_top = gland_z + 9.5;
+      translate([0, gland_y + gland_recess/2, 0]) rotate([90, 0, 0])
+        linear_extrude(gland_recess)
+          polygon([[out_x - wall - 1, recess_bot],
+                   [out_x - gland_wall, recess_bot],
+                   [out_x - gland_wall, recess_top],
+                   [out_x - wall, recess_top + recess_d],
+                   [out_x - wall - 1, recess_top + recess_d]]);
+    }
     clamp_cuts();
     // RecyKOOL bee on the bottom face
     if (bee)
@@ -328,6 +341,7 @@ module ghosts() {
   color("green") translate([pcb_x, pcb_y, pcb_z]) cube([pcb_l, pcb_w, pcb_t]);
   color("limegreen") translate([pcb_x + 56, pcb_y + pcb_w - 33, pcb_z + pcb_t]) cube([9, 22, 9.2]);  // J4
   color("silver") translate([pcb_x + 58.5, pcb_y + pcb_w - usb_y - 4.5, pcb_z + pcb_t]) cube([7.5, 9, 3.2]);  // USB-C
+  color("ivory") translate([pcb_x + 23.3, pcb_y + pcb_w - 4.5, pcb_z + pcb_t]) cube([6.0, 4.5, 3.0]);  // J5 Qwiic
   color("gold") translate(concat(bp(sma_pos), [pcb_z - 17.58])) cylinder(d = 6.2, h = 17.58);
   color("dimgray") translate(concat(bp(sma_pos), [pcb_z - 17.58 - 142])) cylinder(d = 8.2, h = 142 + 8);  // antenna
   color("royalblue") translate([bat_x, bat_y, floor_t]) cube([bat_l, bat_w, bat_h]);

@@ -43,13 +43,13 @@ The repository has no address, coordinates, photos of the site or packet logs. *
 2. If a team gateway is an option, record where it would go, how it gets power and internet, and whether that is allowed.
 3. Hold the device at the planned mount position and height, antenna vertical, in the same housing if you have one. Bins and lids should be as they normally are.
 4. Join the network. Record whether the join succeeded and how many attempts it took. Power-cycle and join a second time.
-5. Send a downlink on port 3 to set a 1-minute interval: `python server/downlink.py interval 1`. Confirm in the serial log or the next uplink spacing that it arrived.
-6. Collect at least 20 uplinks. Record the frame counters, RSSI, SNR, data rate and which gateways or hotspots heard each one.
+5. Send a downlink on port 3 to set the minimum 5-minute interval: `python server/downlink.py interval 5`. Confirm arrival in the serial log (`downlink port 3: accepted`), the port 7 settings report (check `interval_in_use_min`), or the next uplink spacing.
+6. Collect at least 20 uplinks. Record the frame counters, RSSI, SNR, data rate and which gateways or hotspots heard each one. Note the firmware's US915 airtime floor clamps the actual spacing by data rate (**20 min at DR0, 10 min at DR1, 6 min at DR2, 5 min at DR3+**), so 20 uplinks take about 1.7 h at DR3+, 2 h at DR2, 3.3 h at DR1, or 6.7 h at DR0.
 7. Set the interval back: `python server/downlink.py interval 15`.
 8. Repeat on another day or at another time of day. Repeat for each candidate network.
-9. Summarize the saved packets:
+9. Summarize the saved packets (add `--dr <0-4>` if the link stayed below DR3 so the airtime floor is applied):
    ```sh
-   python tools/bench_log.py pilot site.db --interval 1
+   python tools/bench_log.py pilot site.db --interval 5
    ```
 
 ## Pass criteria for a network path (proposed in the pilot review)

@@ -134,6 +134,7 @@ g++ -std=c++11 -Wall -Wextra -Werror local-display/tests/device_logic_test.cpp -
 ./device_logic_test
 python -m pip install matplotlib
 python -m unittest discover -s tests
+python tools/check_fab.py
 ```
 
 GitHub Actions runs the same tests and compiles the rev A and kit firmware.

@@ -20,29 +20,37 @@ static const uint32_t JOIN_BUDGET_PER_DAY_MS = 8700UL;
 static const uint32_t JOIN_RETRY_FIRST_HOUR_SEC = 10UL * 60UL;
 static const uint32_t JOIN_RETRY_TO_11H_SEC = 60UL * 60UL;
 static const uint32_t JOIN_RETRY_AFTER_11H_SEC = 6UL * 60UL * 60UL;
+// CubeCell US915 sends 16 Join-Requests (~3,171 ms) per MLME_JOIN episode:
+// 10 min in the first hour (<= 6 episodes = 19.0 s <= 36 s), 1 h in the next
+// 10 h (<= 10 episodes = 31.7 s <= 36 s), then 12 h (<= 2 episodes/day = 6.34 s <= 8.7 s).
+static const uint32_t JOIN_RETRY_AFTER_11H_BURST_SEC = 12UL * 60UL * 60UL;
 
 // Seconds to wait before the next join attempt, given the seconds since the
 // first attempt of this join episode: every 10 min in the first hour, every
-// hour until 11 h, then every 6 h. tests/link_battery_test.cpp checks this
-// against the budgets above.
-static inline uint32_t joinRetryDelaySec(uint32_t sinceFirstSec)
+// hour until 11 h, then every after11hSec (6 h for single-attempt stacks,
+// 12 h for CubeCell US915's 16-trial burst). tests/link_battery_test.cpp
+// checks both schedules against the budgets above.
+static inline uint32_t joinRetryDelaySec(
+    uint32_t sinceFirstSec,
+    uint32_t after11hSec = JOIN_RETRY_AFTER_11H_SEC)
 {
   if (sinceFirstSec < 3600UL) return JOIN_RETRY_FIRST_HOUR_SEC;
   if (sinceFirstSec < 11UL * 3600UL) return JOIN_RETRY_TO_11H_SEC;
-  return JOIN_RETRY_AFTER_11H_SEC;
+  return after11hSec ? after11hSec : JOIN_RETRY_AFTER_11H_SEC;
 }
 
 // Keeps the time since the first attempt by adding up the waits, so it needs
 // no wall clock and does not care about millis() wrapping.
 class JoinBackoff {
  public:
-  JoinBackoff() : elapsedSec(0) {}
+  explicit JoinBackoff(uint32_t after11hDelaySec = JOIN_RETRY_AFTER_11H_SEC)
+    : elapsedSec(0), after11hSec(after11hDelaySec ? after11hDelaySec : JOIN_RETRY_AFTER_11H_SEC) {}
 
   // Call when a join attempt starts. Returns the seconds to wait before the
   // next attempt in case this one fails.
   uint32_t next()
   {
-    uint32_t d = joinRetryDelaySec(elapsedSec);
+    uint32_t d = joinRetryDelaySec(elapsedSec, after11hSec);
     if (elapsedSec <= 0xFFFFFFFFUL - d) elapsedSec += d;
     return d;
   }
@@ -52,6 +60,7 @@ class JoinBackoff {
 
  private:
   uint32_t elapsedSec;
+  uint32_t after11hSec;
 };
 
 // ------------------------------------------------- lost-session check ----
@@ -91,6 +100,15 @@ class LinkMonitor {
   void failed()
   {
     if (pending) miss();
+  }
+
+  // The uplink carrying the check was never sent (e.g. send() returned false).
+  // Clears pending without counting a miss and keeps the check due next uplink.
+  void cancelPending()
+  {
+    if (!pending) return;
+    pending = false;
+    if (missed == 0) sinceCheck = uint16_t(every - 1);
   }
 
   bool lost() const { return missed >= maxMissed; }

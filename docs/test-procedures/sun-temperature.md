@@ -14,7 +14,7 @@
 - Two temperature loggers that record to a file. Any of these works:
   - two identical standalone USB or Bluetooth loggers that export CSV (best: they match and need no laptop)
   - a rev A board with [`firmware/BenchTestRAK3172`](../../firmware/BenchTestRAK3172/BenchTestRAK3172.ino) set to `BENCH_MODE = 2` inside the box, logging over J6 to a laptop in the shade. The cable has to leave through the gland; seal around it.
-  - a rev A or kit sensor already running the production firmware, with the listener saving to `--db`. The uplinks carry the board temperature every 15 minutes. Export them with `python tools/bench_log.py pilot pilot.db --export inside.csv`.
+  - a rev A sensor already running the production firmware, with the listener saving to `--db` (do not use the kit prototype: it has no temperature sensor and always reports 20.0 °C with the temperature-valid flag clear). The uplinks carry the board temperature every 15 minutes. Export them with `python tools/bench_log.py pilot pilot.db --export inside.csv`.
 - A shade shelter for the air logger: a white, vented box or a white plate about 30 cm above it, at least 1 m above the ground and away from walls that get sun
 - Tape or a pad to hold the inside logger where the battery pack goes
 - A clear, warm day. Check the forecast high.

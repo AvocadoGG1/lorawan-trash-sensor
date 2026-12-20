@@ -96,9 +96,11 @@ static void testBattery()
   assert(batteryMvFromAdc(0xFFFFFFFFUL, 1, 3300) == 0xFFFF);
 }
 
-static void checkJoinBudget(uint32_t toaMs)
+static void checkJoinBudget(uint32_t toaMs,
+                            uint32_t after11hSec = JOIN_RETRY_AFTER_11H_SEC,
+                            uint32_t episodeSec = 0)
 {
-  JoinBackoff backoff;
+  JoinBackoff backoff(after11hSec);
   uint64_t tSec = 0;
   uint32_t airtimeFirstHour = 0;
   uint32_t airtimeNext10h = 0;
@@ -109,19 +111,43 @@ static void checkJoinBudget(uint32_t toaMs)
   const uint64_t t11h = 11ULL * 3600ULL;
   const uint64_t t35h = t11h + 24ULL * 3600ULL;
   const uint64_t t59h = t35h + 24ULL * 3600ULL;
+  const uint64_t t83h = t59h + 24ULL * 3600ULL;
 
-  while (tSec < t59h) {
+  uint64_t times[256];
+  size_t count = 0;
+
+  while (tSec < t83h) {
+    assert(count < sizeof(times) / sizeof(times[0]));
+    times[count++] = tSec;
     if (tSec < t1h) airtimeFirstHour += toaMs;
     else if (tSec < t11h) airtimeNext10h += toaMs;
     else if (tSec < t35h) airtimeDay1 += toaMs;
-    else airtimeDay2 += toaMs;
-    tSec += backoff.next();
+    else if (tSec < t59h) airtimeDay2 += toaMs;
+    tSec += episodeSec + backoff.next();
   }
 
   assert(airtimeFirstHour > 0 && airtimeFirstHour <= JOIN_BUDGET_FIRST_HOUR_MS);
   assert(airtimeNext10h > 0 && airtimeNext10h <= JOIN_BUDGET_NEXT_10H_MS);
   assert(airtimeDay1 > 0 && airtimeDay1 <= JOIN_BUDGET_PER_DAY_MS);
   assert(airtimeDay2 > 0 && airtimeDay2 <= JOIN_BUDGET_PER_DAY_MS);
+
+  // Sliding-window checks across all three LoRaWAN section 7 regimes.
+  for (size_t i = 0; i < count; ++i) {
+    uint64_t start = times[i];
+    if (start < t1h) {
+      uint32_t sum = 0;
+      for (size_t j = i; j < count && times[j] < start + t1h && times[j] < t1h; ++j) sum += toaMs;
+      assert(sum <= JOIN_BUDGET_FIRST_HOUR_MS);
+    } else if (start < t11h) {
+      uint32_t sum = 0;
+      for (size_t j = i; j < count && times[j] < start + 10ULL * 3600ULL && times[j] < t11h; ++j) sum += toaMs;
+      assert(sum <= JOIN_BUDGET_NEXT_10H_MS);
+    } else {
+      uint32_t sum = 0;
+      for (size_t j = i; j < count && times[j] < start + 24ULL * 3600ULL; ++j) sum += toaMs;
+      assert(sum <= JOIN_BUDGET_PER_DAY_MS);
+    }
+  }
 }
 
 static void testJoinBackoff()
@@ -133,12 +159,21 @@ static void testJoinBackoff()
   assert(joinRetryDelaySec(11UL * 3600UL - 1) == JOIN_RETRY_TO_11H_SEC);
   assert(joinRetryDelaySec(11UL * 3600UL) == JOIN_RETRY_AFTER_11H_SEC);
   assert(joinRetryDelaySec(100UL * 3600UL) == JOIN_RETRY_AFTER_11H_SEC);
+  assert(joinRetryDelaySec(11UL * 3600UL, JOIN_RETRY_AFTER_11H_BURST_SEC) == JOIN_RETRY_AFTER_11H_BURST_SEC);
 
   // Exact JoinBackoff schedule: 6 x 10 min, 10 x 1 h, then 6 h forever.
   JoinBackoff b;
   for (int i = 0; i < 6; ++i) assert(b.next() == 600);
   for (int i = 0; i < 10; ++i) assert(b.next() == 3600);
   for (int i = 0; i < 20; ++i) assert(b.next() == 21600);
+
+  // CubeCell US915 16-trial schedule: 6 x 10 min, 10 x 1 h, then 12 h forever.
+  JoinBackoff burst(JOIN_RETRY_AFTER_11H_BURST_SEC);
+  for (int i = 0; i < 6; ++i) assert(burst.next() == 600);
+  for (int i = 0; i < 10; ++i) assert(burst.next() == 3600);
+  for (int i = 0; i < 20; ++i) assert(burst.next() == 43200);
+  burst.reset();
+  assert(burst.next() == 600);
 
   // reset() restarts at 10 min.
   b.reset();
@@ -154,8 +189,11 @@ static void testJoinBackoff()
   // LoRaWAN 1.0.3 / 1.0.4 section 7 airtime budgets:
   //   US915 DR0 (SF10 / 125 kHz, 23-byte Join-Request): ~371 ms
   //   EU868 DR0 (SF12 / 125 kHz, 23-byte Join-Request): ~1483 ms
+  //   CubeCell US915 16-trial burst (8 x DR0 + 8 x DR4): ~3171 ms (issue #38)
   checkJoinBudget(371);
   checkJoinBudget(1483);
+  checkJoinBudget(3171, JOIN_RETRY_AFTER_11H_BURST_SEC, 0);
+  checkJoinBudget(3171, JOIN_RETRY_AFTER_11H_BURST_SEC, 100);
 }
 
 static void testLinkMonitor()
@@ -232,6 +270,42 @@ static void testLinkMonitor()
   assert(!deg.lost());
   deg.failed();
   assert(deg.lost());
+
+  // Issue #40: cancelPending() rolls back an unsent link check (e.g. send()
+  // returned false) without counting a miss, and retries the check next uplink.
+  mon.reset();
+  mon.cancelPending(); // no-op when no check is pending
+  for (int i = 0; i < 15; ++i) assert(!mon.startUplink());
+  assert(mon.startUplink()); // 16th uplink wants a check
+  mon.cancelPending();       // send() failed: roll back
+  mon.cancelPending();       // duplicate cancel is a no-op
+  assert(mon.missedChecks() == 0 && !mon.lost());
+  assert(mon.startUplink()); // retried on the very next uplink without a false miss
+  assert(mon.missedChecks() == 0 && !mon.lost());
+  mon.answered();
+  for (int i = 0; i < 15; ++i) assert(!mon.startUplink());
+  assert(mon.startUplink()); // back on normal 16-uplink cadence
+
+  // Rollback while already in miss recovery does not advance missedChecks().
+  assert(mon.startUplink()); // previous check unanswered -> missed == 1, new check pending
+  assert(mon.missedChecks() == 1 && !mon.lost());
+  mon.cancelPending();       // send() failed on recovery check
+  assert(mon.missedChecks() == 1 && !mon.lost());
+  assert(mon.startUplink()); // retries without bumping missed to 2
+  assert(mon.missedChecks() == 1 && !mon.lost());
+  mon.failed();
+  assert(mon.missedChecks() == 2 && !mon.lost());
+  assert(mon.startUplink());
+  mon.failed();
+  assert(mon.missedChecks() == 3 && mon.lost());
+
+  // Rollback with checkEvery == 1.
+  LinkMonitor everyOne(1, 2);
+  assert(everyOne.startUplink());
+  everyOne.cancelPending();
+  assert(everyOne.missedChecks() == 0 && !everyOne.lost());
+  assert(everyOne.startUplink());
+  assert(everyOne.missedChecks() == 0 && !everyOne.lost());
 }
 
 int main()

@@ -82,8 +82,8 @@ uint8_t nwkSKey[16] = { 0 };
 uint8_t appSKey[16] = { 0 };
 uint32_t devAddr = 0;
 
-// US915: sub-band 2 (channels 8-15), used by TTN and Helium.
-uint16_t userChannelsMask[6] = { 0xFF00, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 };
+// US915: sub-band 2 (channels 8-15 plus 500 kHz channel 65), used by TTN and Helium.
+uint16_t userChannelsMask[6] = { 0xFF00, 0x0000, 0x0000, 0x0000, 0x0002, 0x0000 };
 
 LoRaMacRegion_t loraWanRegion = ACTIVE_REGION;
 DeviceClass_t loraWanClass = LORAWAN_CLASS;
@@ -143,8 +143,10 @@ static bool readTemperature(float &tempC)
   Wire.end();
   if (b[0] & 0x80) return false;    // still busy
   uint32_t raw = ((uint32_t)(b[3] & 0x0F) << 16) | ((uint32_t)b[4] << 8) | b[5];
-  tempC = raw * 200.0f / 1048576.0f - 50.0f;
-  return tempC > -40.0f && tempC < 85.0f;
+  float t = raw * 200.0f / 1048576.0f - 50.0f;
+  if (t <= -40.0f || t >= 85.0f) return false;
+  tempC = t;
+  return true;
 #else
   (void)tempC;
   return false;
@@ -210,7 +212,7 @@ static bool measure(uint16_t &distMm, float &tempC)
   }
 
   // speed of sound in m/s; halve for the round trip, /1000 for mm per us
-  float c = 331.3f + 0.606f * tempC;
+  float c = 331.3f + 0.606f * (tempOk ? tempC : 20.0f);
   distMm = (uint16_t)(s[n / 2] * c / 2000.0f);
   return tempOk;
 }
@@ -246,10 +248,11 @@ static void prepareTxFrame(uint8_t port, bool lidOpen)
   if (!lidOpen && !dist)  flags |= FLAG_NO_ECHO;
   if (tempOk)             flags |= FLAG_TEMP_OK;
 
-  int16_t t10 = (int16_t)(tempC * 10.0f);
+  int16_t t10 = (int16_t)(tempC * 10.0f + (tempC < 0.0f ? -0.5f : 0.5f));
+  int16_t tAbs = t10 < 0 ? (int16_t)(-t10) : t10;
 
-  Serial.printf("dist=%u mm fill=%u %% batt=%u mV temp=%d.%d C flags=0x%02X\r\n",
-                dist, fill, batt, t10 / 10, abs(t10 % 10), flags);
+  Serial.printf("dist=%u mm fill=%u %% batt=%u mV temp=%s%d.%d C flags=0x%02X\r\n",
+                dist, fill, batt, t10 < 0 ? "-" : "", tAbs / 10, tAbs % 10, flags);
 
   appDataSize = 8;
   appData[0] = dist >> 8;

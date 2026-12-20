@@ -44,8 +44,9 @@ def P(ref, value, sym, fp, x, y, rot, pins, group, mfr="", mpn="", desc="",
 
 
 def R(ref, value, x, y, rot, n1, n2, group, mpn, dnp=False):
+    desc = "Resistor 0R jumper 0603" if value == "0R" else "Resistor %s 1%% 0603" % value
     P(ref, value, "Device:R", R0603, x, y, rot, {1: n1, 2: n2}, group,
-      "Yageo", mpn, "Resistor %s 1%% 0603" % value, dnp=dnp)
+      "Yageo", mpn, desc, dnp=dnp)
 
 
 def C(ref, value, fp, x, y, rot, n1, n2, group, mfr, mpn, desc, dnp=False):
@@ -59,7 +60,7 @@ P("U4", "RAK3172-9-SM-NI", "trashsense:RAK3172", "RF_Module:RAK3172", 24.5, 21.7
     17: "GND", 18: "GND", 19: "SENS_EN", 20: "PGOOD_N", 21: "BOOT0", 22: "NRST",
     23: "GND", 24: "+3V3", 25: "AUX2", 28: "GND", 31: "AUX1", 32: "VBAT_SENSE"},
   "MCU and radio", "RAKwireless", "RAK3172-9-SM-NI",
-  "LoRaWAN module, STM32WLE5CC, US915/AU915/AS923, FCC/ISED certified, RF on pin 12")
+  "LoRaWAN module, STM32WLE5CC, US915/AU915/AS923, FCC/ISED certified, RF on pin 12 (confirm no-IPEX variant on JLCPCB C18548052 before ordering)")
 P("J9", "SMA", "Connector:Conn_Coaxial", "Connector_Coaxial:SMA_Amphenol_132291-12_Vertical",
   6.0, 27.0, 0, {1: "RF_ANT", 2: "GND"}, "MCU and radio", "Amphenol RF", "132291-12",
   "SMA jack, straight, bulkhead rear-mount, PCB through-hole, 50 ohm", side="B")
@@ -115,7 +116,7 @@ P("J8", "AUX", "Connector_Generic:Conn_01x04", HDR % 4, 33.5, 2.6, 90,
 P("U3", "TPS22917DBVR", "Power_Management:TPS22917DBV", SOT236, 46.0, 10.0, 0,
   {1: "+3V3", 2: "GND", 3: "SENS_EN", 4: "CT", 5: "QOD", 6: "+3V3_SW"},
   "Sensor power and connector", "Texas Instruments", "TPS22917DBVR",
-  "Load switch 1-5.5 V 2 A, 10 nA off, SOT-23-6")
+  "Load switch 1-5.5 V 2 A, 10 nA off, SOT-23-6 (alt: TPS22917DBVT)")
 R("R20", "100R", 49.75, 10.35, 0, "QOD", "+3V3_SW", "Sensor power and connector", "RC0603FR-07100RL")
 R("R12", "100k", 42.4, 11.9, 0, "GND", "SENS_EN", "Sensor power and connector", "RC0603FR-07100KL")
 C("C12", "1n", C0603, 49.6, 12.0, 0, "CT", "GND", "Sensor power and connector",
@@ -204,6 +205,50 @@ SMA_POS = (6.0, 27.0)
 POWER_NETS = ["VBUS", "SOLAR_IN", "VIN_CHG", "VSYS", "VBAT", "BAT_P", "+3V3", "+3V3_SW"]
 RF_NETS = ["RF_ANT", "RF_MOD"]
 PWR_FLAG_NETS = ["GND", "VIN_CHG", "BAT_P", "VBUS", "SOLAR_IN"]
+
+# Verified LCSC part numbers keyed by MPN. Blank/omitted entries are
+# through-hole connectors (J4, J6, J7, J8, J9) not carried under the exact MPN
+# on LCSC.
+# - TPS22917DBVR (C2681320): TPS22917DBVT is the 250-pc small-reel alternate
+#   (same SOT-23-6 IC) if DBVR is out of stock.
+# - RAK3172-9-SM-NI (C18548052): JLCPCB's attribute table currently says
+#   "IPEX interface"; confirm the no-IPEX (pin-12 RF) variant before ordering.
+LCSC = {
+    "CL21A475KAQNNNE": "C1779",
+    "CL21A106KOQNNNE": "C1713",
+    "CL21A226MPQNNNE": "C29277",
+    "CC0603KRX7R9BB104": "C14663",
+    "CL10A105KA8NNNC": "C5673",
+    "CC0603KRX7R9BB102": "C100040",
+    "MBR0520LT1G": "C23848",
+    "SMAJ9.0A": "C151248",
+    "LTST-C191KGKT": "C125098",
+    "SP0502BAHTG": "C207261",
+    "LTST-C191KFKT": "C160478",
+    "USB4125-GF-A": "C5246813",      # LCSC lists USB4125-GF-A-0190 (same connector/footprint)
+    "B2B-PH-K-S": "C131337",         # LCSC lists B2B-PH-K-S(LF)(SN)
+    "SM04B-SRSS-TB": "C160404",      # LCSC lists SM04B-SRSS-TB(LF)(SN)
+    "DMG2305UX-7": "C150470",
+    "RC0603FR-075K1L": "C105580",
+    "RC0603FR-07100KL": "C14675",
+    "RC0603FR-07200KL": "C105574",
+    "RC0603FR-071K5L": "C114668",
+    "RC0603FR-071K8L": "C185354",
+    "RC0603JR-070RL": "C95177",
+    "RC0603FR-071KL": "C22548",
+    "RC0603FR-071ML": "C105578",
+    "RC0603FR-0710KL": "C98220",
+    "RC0603FR-07330RL": "C105881",
+    "RC0603FR-074K7L": "C99782",
+    "RC0603FR-07100RL": "C105588",
+    "B3U-1000P": "C231329",
+    "NCP18XH103F03RB": "C13564",
+    "BQ24074RGTR": "C54313",
+    "MCP1700T-3302E/TT": "C39051",
+    "TPS22917DBVR": "C2681320",
+    "RAK3172-9-SM-NI": "C18548052",
+    "TMP1075DR": "C2878381",
+}
 
 # Things that are bought but not soldered to the board.
 OFF_BOARD = [
