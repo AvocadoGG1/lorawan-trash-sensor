@@ -1,9 +1,11 @@
 // HC-SR04 holder for the kit prototype - fits the v3 enclosure unchanged.
 //
 // The v3 box has a 22 mm split clamp on its right end wall for the A02YYUW
-// probe. This part puts an HC-SR04 there instead: a 22 mm stem goes into the
-// clamp (the collar rests on top of it), and a tray under the stem holds the
-// HC-SR04 face down, its two transducers through the bottom plate. The
+// probe. This part puts an HC-SR04 there instead: a 22 mm stem slides up into
+// the clamp from below until the bottom stop shoulder meets the clamp's lower
+// face, and the clamp's M3 pinch screw locks the stem in place. A tray under
+// the stem holds the HC-SR04 face down, sliding in from the open +x side with
+// its two transducers and crystal nestled in U-slots in the bottom plate. The
 // sensor's four pins point away from the box; its wires go into the box
 // through the PG7 gland as a 4-core cable (3-6.5 mm).
 //
@@ -34,9 +36,15 @@ in_l = sr_l + 2*fitc;
 in_w = sr_w + 2*fitc;
 top_z = 1.6 + back_clear;            // underside of the top plate
 stem_z = top_z + plate;              // top of the top plate
-drop = 2;                            // gap between the tray and the clamp
-stem_h = drop + clamp_h;
-collar_d = probe_d + 5;
+drop = 2;                            // stop shoulder height between tray and clamp
+shoulder_d = probe_d + 2.4;          // positive stop against the 22.4 mm clamp bore
+lead_in = 1.0;                       // 45 deg top chamfer for easy insertion
+
+// Ensure the tray top plate and end walls fully support the shoulder and stem
+// without any protrusion past the +x edge.
+tray_x0 = -in_w/2 - wall;
+tray_x1 = max(in_w/2, shoulder_d/2 + 0.1);
+tray_w = tray_x1 - tray_x0;
 
 // Height of the board's front face below the clamp's lower face, for the
 // assembly pictures.
@@ -45,19 +53,25 @@ function hcsr04_face_below_clamp() = stem_z + drop;
 module hcsr04_holder() {
   difference() {
     union() {
-      // bottom plate, end walls, wall on the box side, top plate
-      translate([-in_w/2 - wall, -in_l/2 - wall, -plate]) cube([in_w + wall, in_l + 2*wall, plate]);
-      for (s = [-1, 1]) translate([-in_w/2 - wall, s > 0 ? in_l/2 : -in_l/2 - wall, -plate])
-        cube([in_w + wall, wall, stem_z + plate]);
-      translate([-in_w/2 - wall, -in_l/2 - wall, -plate]) cube([wall, in_l + 2*wall, stem_z + plate]);
-      translate([-in_w/2 - wall, -in_l/2 - wall, top_z]) cube([in_w + wall, in_l + 2*wall, plate]);
-      // stem into the clamp, collar on top of it
-      cylinder(d = probe_d, h = stem_z + stem_h);
-      translate([0, 0, stem_z + stem_h]) cylinder(d = collar_d, h = 2);
+      // bottom plate (stops at +in_w/2 to clear the right-angle pin header),
+      // end walls, wall on the box side, top plate
+      translate([tray_x0, -in_l/2 - wall, -plate]) cube([in_w + wall, in_l + 2*wall, plate]);
+      for (s = [-1, 1]) translate([tray_x0, s > 0 ? in_l/2 : -in_l/2 - wall, -plate])
+        cube([tray_w, wall, stem_z + plate]);
+      translate([tray_x0, -in_l/2 - wall, -plate]) cube([wall, in_l + 2*wall, stem_z + plate]);
+      translate([tray_x0, -in_l/2 - wall, top_z]) cube([tray_w, in_l + 2*wall, plate]);
+      // bottom stop shoulder and plain 22 mm stem with chamfered top lead-in
+      translate([0, 0, stem_z - 0.02]) cylinder(d = shoulder_d, h = drop + 0.02);
+      translate([0, 0, stem_z + drop - 0.02]) cylinder(d = probe_d, h = clamp_h + 0.02);
+      translate([0, 0, stem_z + drop + clamp_h - 0.02])
+        cylinder(d1 = probe_d, d2 = probe_d - 2*lead_in, h = lead_in + 0.02);
     }
-    // transducer holes and a slot for the crystal between them
-    for (s = [-1, 1]) translate([0, s*tx_pitch/2, -plate - 1]) cylinder(d = tx_d + 1, h = plate + 2);
-    translate([-3.5, -6, -plate - 1]) cube([7, 12, plate + 2]);
+    // transducer U-slots and crystal U-slot open to +x so the HC-SR04 slides in
+    for (s = [-1, 1]) {
+      translate([0, s*tx_pitch/2, -plate - 1]) cylinder(d = tx_d + 1, h = plate + 2);
+      translate([0, s*tx_pitch/2 - (tx_d + 1)/2, -plate - 1]) cube([in_w/2 + 2, tx_d + 1, plate + 2]);
+    }
+    translate([-3.5, -6, -plate - 1]) cube([in_w/2 + 5.5, 12, plate + 2]);
   }
 }
 
