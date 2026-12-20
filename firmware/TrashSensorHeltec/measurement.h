@@ -9,8 +9,8 @@ static const uint16_t SENSOR_MAX_MM = 4500;
 static const uint16_t LID_TOLERANCE_MM = 40;
 static const uint8_t UNKNOWN_FILL = 255;
 
-// Feed bytes from a single measurement cycle. The first checksum-valid
-// frame is discarded after warmup, regardless of the distance it reports.
+// Feed bytes from a single measurement cycle. The first valid in-range
+// frame is discarded after warmup.
 class A02FrameParser {
  public:
   A02FrameParser() : index(0), first(true) { frame[0] = frame[1] = frame[2] = frame[3] = 0; }
@@ -20,19 +20,38 @@ class A02FrameParser {
     if (index == 0 && byte != 0xFF) return false;
     frame[index++] = byte;
     if (index < sizeof(frame)) return false;
+    if (uint8_t(frame[0] + frame[1] + frame[2]) != frame[3]) {
+      resync();
+      return false;
+    }
+    uint16_t mm = (uint16_t(frame[1]) << 8) | frame[2];
+    if (mm < SENSOR_MIN_MM || mm > SENSOR_MAX_MM) {
+      resync();
+      return false;
+    }
     index = 0;
-    if (uint8_t(frame[0] + frame[1] + frame[2]) != frame[3]) return false;
     if (first) {
       first = false;
       return false;
     }
-    uint16_t mm = (uint16_t(frame[1]) << 8) | frame[2];
-    if (mm < SENSOR_MIN_MM || mm > SENSOR_MAX_MM) return false;
     distance = mm;
     return true;
   }
 
  private:
+  void resync()
+  {
+    for (uint8_t i = 1; i < sizeof(frame); i++) {
+      if (frame[i] == 0xFF) {
+        uint8_t n = uint8_t(sizeof(frame) - i);
+        for (uint8_t j = 0; j < n; j++) frame[j] = frame[i + j];
+        index = n;
+        return;
+      }
+    }
+    index = 0;
+  }
+
   uint8_t frame[4];
   uint8_t index;
   bool first;
@@ -127,6 +146,8 @@ class ReportLimiter {
     }
   }
 
+  bool available() const { return tokens > 0; }
+
   bool take()
   {
     if (!tokens) return false;
@@ -165,6 +186,15 @@ inline const char *downlinkResultText(uint8_t result)
 // S is any struct with uint16_t intervalMin, emptyMm, fullMm and lidMm.
 // The geometry rule: 0 < lid < empty and full < empty, all within the
 // sensor's range. Each setter changes nothing unless it returns DL_OK.
+template <class S> bool settingsValid(const S &s)
+{
+  if (s.intervalMin < MIN_INTERVAL_MIN || s.intervalMin > MAX_INTERVAL_MIN) return false;
+  if (s.emptyMm <= SENSOR_MIN_MM || s.emptyMm > SENSOR_MAX_MM) return false;
+  if (s.fullMm < SENSOR_MIN_MM || s.fullMm >= s.emptyMm) return false;
+  if (s.lidMm != 0 && (s.lidMm < SENSOR_MIN_MM || s.lidMm >= s.emptyMm)) return false;
+  return true;
+}
+
 template <class S> uint8_t setIntervalMin(S &s, uint16_t v)
 {
   if (v < MIN_INTERVAL_MIN || v > MAX_INTERVAL_MIN) return DL_OUT_OF_RANGE;
