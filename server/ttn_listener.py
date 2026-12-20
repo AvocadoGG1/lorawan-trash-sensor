@@ -2,10 +2,13 @@
 
 import argparse
 import json
+import math
 import os
 import queue
 import sqlite3
 import sys
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -49,6 +52,18 @@ def _is_int(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _reject_json_constant(constant):
+    raise ValueError(f"non-standard JSON constant: {constant}")
+
+
+def _loads_json(raw):
+    return json.loads(raw, parse_constant=_reject_json_constant)
+
+
 def parse_uplink(source, event):
     if source == "ttn":
         ids = event["end_device_ids"]
@@ -72,18 +87,21 @@ def parse_uplink(source, event):
             return None
         device = event["dev_eui"]
         name = event.get("name")
-        timestamp = datetime.fromtimestamp(event["reported_at"] / 1000, timezone.utc)
+        reported_at = event["reported_at"]
+        if not _is_number(reported_at):
+            raise ValueError("invalid reported_at")
+        timestamp = datetime.fromtimestamp(reported_at / 1000, timezone.utc)
         decoded = event.get("decoded") or {}
         data = decoded.get("payload") if decoded.get("status") == "success" else None
         if isinstance(data, str):
-            data = json.loads(data)
+            data = _loads_json(data)
         receivers = event.get("hotspots")
         port = event.get("port")
         fcnt = event.get("fcnt")
     else:
         raise ValueError(f"unknown network: {source}")
 
-    if port not in (2, 7) or data is None:
+    if isinstance(port, bool) or port not in (2, 7) or data is None:
         return None
     if not isinstance(timestamp, datetime):
         timestamp = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
@@ -93,7 +111,7 @@ def parse_uplink(source, event):
         raise ValueError("missing decoded fields or device")
     if fcnt is not None and not _is_int(fcnt):
         raise ValueError("invalid frame counter")
-    rssi = [receiver["rssi"] for receiver in receivers or [] if isinstance(receiver.get("rssi"), int)]
+    rssi = [receiver["rssi"] for receiver in receivers or [] if _is_int(receiver.get("rssi"))]
     utc_time = timestamp.astimezone(timezone.utc)
     if port == 7:
         for field in SETTINGS_INT_FIELDS:
@@ -106,10 +124,10 @@ def parse_uplink(source, event):
             raise ValueError("invalid last_downlink_result_code")
         return SettingsReport(source, device.lower(), name or device, utc_time,
                               data, max(rssi, default=None), fcnt)
-    if not isinstance(data["battery_v"], (int, float)):
+    if not _is_number(data["battery_v"]):
         raise ValueError("invalid battery voltage")
     for field in ("distance_mm", "fill_percent", "temperature_c"):
-        if data.get(field) is not None and not isinstance(data[field], (int, float)):
+        if data.get(field) is not None and not _is_number(data[field]):
             raise ValueError(f"invalid {field}")
     if "distance_mm" not in data or "fill_percent" not in data:
         raise ValueError("missing distance or fill")
@@ -137,12 +155,15 @@ def print_settings_report(report):
     )
 
 
-def print_reading(reading):
+def print_reading(reading, lid_result=None):
     data = reading.data
+    fill = data["fill_percent"]
+    dist = data["distance_mm"]
     temp = data.get("temperature_c")
     print(
         f"{reading.timestamp.isoformat(timespec='seconds')}  {reading.name:<20} "
-        f"fill={data['fill_percent']}%  dist={data['distance_mm']}mm  "
+        f"fill={'-' if fill is None else f'{fill}%'}  "
+        f"dist={'-' if dist is None else f'{dist}mm'}  "
         f"batt={data['battery_v']:.2f}V  "
         f"temp={'-' if temp is None else f'{temp:.1f}C'}  rssi={reading.rssi}"
     )
@@ -154,16 +175,38 @@ def print_reading(reading):
     ):
         if data.get(flag):
             print(f"  {reading.name}: {message}")
+    if lid_result is not None:
+        reasons = "; ".join(lid_result.reasons)
+        print(f"  {reading.name}: lid classifier: {lid_result.label} ({lid_result.score:+d}): {reasons}")
 
 
-def post_alert(url, alert, timeout=10):
+def post_alert(url, alert, timeout=10, attempts=3, backoff=0.5):
     """POST one alert as JSON to a generic webhook. Off unless ALERT_WEBHOOK_URL is set."""
     if not url.startswith(("http://", "https://")):
         raise ValueError("ALERT_WEBHOOK_URL must start with http:// or https://")
-    request = urllib.request.Request(url, data=json.dumps({"text": alert}).encode(),
-                                     headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=timeout):
-        pass
+    if attempts < 1:
+        raise ValueError("attempts must be at least 1")
+    payload = json.dumps({"text": alert}).encode()
+    for attempt in range(1, attempts + 1):
+        request = urllib.request.Request(url, data=payload,
+                                         headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout):
+                return
+        except urllib.error.HTTPError as error:
+            retryable = error.code >= 500 or error.code == 429
+            if not retryable or attempt == attempts:
+                raise
+            print(f"Alert webhook attempt {attempt}/{attempts} failed (HTTP {error.code}); retrying",
+                  file=sys.stderr)
+            error.close()
+        except OSError as error:
+            if attempt == attempts:
+                raise
+            print(f"Alert webhook attempt {attempt}/{attempts} failed ({error}); retrying",
+                  file=sys.stderr)
+        if backoff > 0:
+            time.sleep(backoff * attempt)
 
 
 def mqtt_settings(source, env):
@@ -191,22 +234,46 @@ def mqtt_settings(source, env):
 MAX_HTTP_BODY = 64 * 1024
 
 
-def make_http_server(host, port, process):
+def make_http_server(host, port, process, timeout=10):
     """HTTP receiver for LNS webhooks (e.g. Helium HTTP integration): POST one JSON uplink."""
+    handler_timeout = timeout
 
     class Receiver(BaseHTTPRequestHandler):
+        timeout = handler_timeout
+
         def do_POST(self):
             try:
                 length = int(self.headers.get("Content-Length", ""))
                 if not 0 < length <= MAX_HTTP_BODY:
                     raise ValueError("body must be 1 byte to 64 KiB")
-                process(json.loads(self.rfile.read(length)))
+                body = self.rfile.read(length)
+                if len(body) != length:
+                    raise ValueError(f"truncated body: expected {length} bytes, got {len(body)}")
+                process(_loads_json(body))
+            except TimeoutError:
+                print("Skipping uplink: client timed out", file=sys.stderr)
+                self.close_connection = True
+                return
             except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
                 print(f"Skipping uplink: {error}", file=sys.stderr)
-                self.send_error(400, str(error))
+                self._safe_send_error(400, str(error))
+                return
+            except sqlite3.Error as error:
+                print(f"Storage error handling uplink: {error}", file=sys.stderr)
+                self._safe_send_error(503, "storage error")
+                return
+            except OSError as error:
+                print(f"Server error handling uplink: {error}", file=sys.stderr)
+                self._safe_send_error(500, "internal error")
                 return
             self.send_response(204)
             self.end_headers()
+
+        def _safe_send_error(self, code, message):
+            try:
+                self.send_error(code, message)
+            except OSError:
+                self.close_connection = True
 
         def log_message(self, *args):
             pass
@@ -222,7 +289,10 @@ def serve_http(server, tick):
     try:
         while True:
             server.handle_request()
-            tick(datetime.now(timezone.utc))
+            try:
+                tick(datetime.now(timezone.utc))
+            except sqlite3.Error as error:
+                print(f"Skipping missed-report check: {error}", file=sys.stderr)
     finally:
         server.server_close()
 
@@ -250,12 +320,15 @@ def listen(source, process, tick):
     try:
         while True:
             try:
-                process(json.loads(messages.get(timeout=1)))
+                process(_loads_json(messages.get(timeout=1)))
             except queue.Empty:
                 pass
-            except (ValueError, TypeError, KeyError, AttributeError, OverflowError, OSError) as error:
+            except (ValueError, TypeError, KeyError, AttributeError, OverflowError, OSError, sqlite3.Error) as error:
                 print(f"Skipping uplink: {error}", file=sys.stderr)
-            tick(datetime.now(timezone.utc))
+            try:
+                tick(datetime.now(timezone.utc))
+            except sqlite3.Error as error:
+                print(f"Skipping missed-report check: {error}", file=sys.stderr)
     finally:
         client.disconnect()
         client.loop_stop()
@@ -278,6 +351,8 @@ def main(argv=None):
                         help="receive uplinks as HTTP POSTs on this port instead of MQTT")
     parser.add_argument("--http-host", default="127.0.0.1",
                         help="address for --http-port (default 127.0.0.1, local only)")
+    parser.add_argument("--classify-lid", action="store_true",
+                        help="classify lid-closed uplinks against history and alert on full_to_lid")
     args = parser.parse_args(argv)
     if not 1 <= args.full_threshold <= 100 or args.missing_minutes < 1 or args.missing_factor < 0:
         parser.error("threshold must be 1–100, missing minutes positive and missing factor not negative")
@@ -303,8 +378,11 @@ def main(argv=None):
     def process(event):
         uplink = parse_uplink(args.source, event)
         if isinstance(uplink, Reading):
-            print_reading(uplink)
-            emit(history.record(uplink))
+            lid_result = None
+            if args.classify_lid and uplink.data.get("lid_closed"):
+                lid_result = history.classify_lid(uplink)
+            print_reading(uplink, lid_result=lid_result)
+            emit(history.record(uplink, lid_result=lid_result))
         elif isinstance(uplink, SettingsReport):
             print_settings_report(uplink)
 
@@ -316,10 +394,10 @@ def main(argv=None):
             return
         # Without --db, alert state lives in memory and is lost on exit.
         history = History(args.db or ":memory:", args.full_threshold, args.missing_minutes,
-                          args.missing_factor)
+                          args.missing_factor, classify_lid=args.classify_lid)
         if args.replay:
             for path in args.replay:
-                process(json.loads(path.read_text(encoding="utf-8")))
+                process(_loads_json(path.read_text(encoding="utf-8")))
             if args.as_of:
                 now = datetime.fromisoformat(args.as_of.replace("Z", "+00:00"))
                 if now.tzinfo is None:

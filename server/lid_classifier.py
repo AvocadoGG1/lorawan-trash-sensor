@@ -11,8 +11,9 @@ returns "lid_closed", "full_to_lid" or "uncertain" with the reasons.
 
     python server/lid_classifier.py --db pilot.db [--pickup 2026-12-01T07:00]
 
-prints a label for every lid-closed uplink stored by the listener. This is a
-prototype for the bench and pilot trials in issue #8; nothing else calls it.
+prints a label for every lid-closed uplink stored by the listener. It can be
+run standalone on a saved SQLite database or enabled live via
+`server/ttn_listener.py --classify-lid`.
 """
 
 import argparse
@@ -21,6 +22,7 @@ import sqlite3
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from statistics import median
 
 LID_CLOSED = "lid_closed"
@@ -130,14 +132,15 @@ def classify(current, history, later=(), pickups=(), settings=Settings()):
         base = None
     if base:
         hours = max((t - base_time).total_seconds() / 3600, 1e-6)
-        rate = (100.0 - base_fill) / hours
-        if rate > settings.max_fill_rate:
-            score -= 2
-            reasons.append(f"{base} {hours:.1f} h ago was {base_fill:g}%; reaching the lid needs "
-                           f"{rate:.0f}%/h (> {settings.max_fill_rate:g})")
-        elif base_fill >= settings.high_fill:
+        if base_fill >= settings.high_fill:
             score += 1
             reasons.append(f"{base} {hours:.1f} h ago was already {base_fill:g}%")
+        else:
+            rate = (100.0 - base_fill) / hours
+            if rate > settings.max_fill_rate:
+                score -= 2
+                reasons.append(f"{base} {hours:.1f} h ago was {base_fill:g}%; reaching the lid needs "
+                               f"{rate:.0f}%/h (> {settings.max_fill_rate:g})")
 
     # 3. The lid's own distance, learned from earlier flagged readings.
     sig = lid_signature(before, settings)
@@ -180,8 +183,13 @@ def classify_series(readings, pickups=(), hindsight=False, settings=Settings()):
 
 def readings_from_db(path):
     """Load {(source, device): [Reading, ...]} from the listener's SQLite history."""
+    db_path = Path(path)
+    if not db_path.is_file():
+        raise FileNotFoundError(f"history database does not exist: {path}")
+    uri = f"{db_path.resolve().as_uri()}?mode=ro"
     series = {}
-    with closing(sqlite3.connect(path)) as db:
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.execute("PRAGMA busy_timeout=5000")
         for source, device, timestamp, decoded in db.execute(
             "SELECT source, device, received_at, decoded FROM readings ORDER BY received_at"
         ):
@@ -202,7 +210,11 @@ def main(argv=None):
                         help="time the bins were emptied (ISO 8601, UTC if no offset); repeatable")
     parser.add_argument("--hindsight", action="store_true", help="also use readings after each one")
     args = parser.parse_args(argv)
-    for (source, device), readings in readings_from_db(args.db).items():
+    try:
+        series = readings_from_db(args.db)
+    except (OSError, sqlite3.Error, ValueError) as error:
+        parser.error(str(error))
+    for (source, device), readings in series.items():
         for reading, result in classify_series(readings, args.pickup, args.hindsight):
             print(f"{reading.time.isoformat()}  {device} ({source})  {reading.distance_mm} mm  "
                   f"{result.label} ({result.score:+d}): {'; '.join(result.reasons)}")
