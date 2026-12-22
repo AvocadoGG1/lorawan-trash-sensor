@@ -42,7 +42,7 @@ GND = "GND"
 TWO_PAD = (D.R0603, D.C0603, D.C0805, D.LED0603, D.SOD123, D.DSMA, D.B3U)
 # Parts whose pins get a reserved straight escape before anything is routed,
 # so a neighbour's track can never close a pin in. Value: mm past the pad end.
-FANOUT = {"U4": 1.1, "U1": 0.5, "U3": 0.5, "U5": 0.6, "U2": 0.5, "Q1": 0.5, "D5": 0.5, "J5": 0.6, "J1": 0.5}
+FANOUT = {"U4": 1.1, "U1": 0.5, "U3": 0.5, "U5": 0.6, "U2": 0.5, "Q1": 0.5, "Q2": 0.5, "D5": 0.5, "J5": 0.6, "J1": 0.5}
 MAX_ATTEMPTS = 8
 
 
