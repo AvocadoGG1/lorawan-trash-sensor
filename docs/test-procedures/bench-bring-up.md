@@ -24,9 +24,9 @@ The board's flashing, keys and on-site settings are described in [Rev A board](.
 ### 1. Before power
 
 1. Record the board serial or marking, the fab commit and the assembly house.
-2. Look over the board under magnification: solder bridges on U1 (VQFN) and U4, part orientation of U1–U5, D1–D6, Q1 and J9 against the board pictures.
+2. Look over the board under magnification: solder bridges on U1 (VQFN) and U4, part orientation of U1–U5, D1–D6, Q1–Q2, J2 and J9 against the board pictures, and confirm `TH1` is unpopulated (DNP) when `J2` is used.
 3. With the meter, check resistance to GND from VBAT, BAT_P, VSYS, VBUS, +3V3 and +3V3_SW. None should be a short (a few ohms or less). Note the values.
-4. Check the pack's plug with the meter: J3 expects pin 1 minus and pin 2 plus. **Do not test a reversed pack.** Reverse-pack behaviour with USB present is a release blocker from [#2](https://github.com/AvocadoGG1/lorawan-trash-sensor/issues/2).
+4. Check the pack's plug with the meter: J3 expects pin 1 minus and pin 2 plus. Although `Q1`+`Q2`+`R11`+`C15`+`R21` now blocks a reversed pack with or without USB/solar attached (#52), always confirm polarity before plugging in; note that a pack whose internal BMS has tripped open (`0 V`) must be woken externally.
 
 ### 2. First power from the bench supply
 
@@ -36,8 +36,8 @@ The board's flashing, keys and on-site settings are described in [Rev A board](.
 
 ### 3. USB and charging (real pack only)
 
-1. Connect the pack, then USB-C. Record VBUS, VIN_CHG, VSYS and VBAT. Check that the amber LED (D6) shows charging.
-2. Note the charge current if you can measure it at the pack (the design sets about 494 mA, limited by the USB500 mode; see the [pilot review](../pilot-review.md#2-pcb-bom-and-prototype-release)).
+1. Plug the pack-bonded 10 kΩ NTC thermistor lead into `J2` (charging is intentionally held off if `TS` is open). Connect the pack to `J3`, then USB-C. Record VBUS, VIN_CHG, VSYS and VBAT. Check that the amber LED (D6) shows charging and that `VIN_CHG` stays above BQ24074's ~4.5 V VIN-DPM threshold across the upgraded `MBR120VLSFT1G` diode (`D1`).
+2. Note the charge current if you can measure it at the pack (the design sets about 494 mA, limited by USB500 mode; `R7 = 68.1 kΩ` sets ~54.5 min precharge / ~9.08 h max charge timer, extended dynamically under VIN-DPM; see the [pilot review](../pilot-review.md#2-pcb-bom-and-prototype-release)).
 3. Feel or measure U1 after 10 minutes of charging. Record its temperature.
 
 ### 4. Flash and bench sketch

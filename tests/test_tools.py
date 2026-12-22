@@ -354,14 +354,14 @@ class A02CaptureTests(unittest.TestCase):
             self.assertIn("error:", stderr.getvalue())
 
 
-BOM = """Reference,Qty,Value,Footprint,Manufacturer,MPN,Description,DNP
-R1 R2,2,10k,R_0603,Yageo,RC0603FR-0710KL,Resistor,
-U1,1,MCU,QFN,Acme,ACME-1,Chip,
-C9,1,DNP,C_0603,,,Not fitted,DNP
+BOM = """Reference,Qty,Value,Footprint,Manufacturer,MPN,LCSC,Description,DNP
+R1 R2,2,10k,R_0603,Yageo,RC0603FR-0710KL,C98220,Resistor,
+U1,1,MCU,QFN,Acme,ACME-1,C12345,Chip,
+C9,1,DNP,C_0603,,,,Not fitted,DNP
 
 Off-board items (not soldered)
-Item,Qty,,,Manufacturer,MPN,Description,
-Battery,1,,,Adafruit,354,pack,
+Item,Qty,,,Manufacturer,MPN,LCSC,Description,
+Battery,1,,,Adafruit,354,,pack,
 """
 POS = """Ref,Val,Package,PosX,PosY,Rot,Side
 "R1","10k","R_0603",1,-1,0,top
@@ -448,6 +448,72 @@ class CheckFabTests(unittest.TestCase):
             finally:
                 sys.stdout = saved
             self.assertIn("ERROR: R1 is fitted", out.getvalue())
+
+
+class RevABomTests(unittest.TestCase):
+    def test_committed_fab_passes_with_no_value_warnings(self):
+        errors, warnings, info = check_fab.check(check_fab.DEFAULT_FAB)
+        self.assertEqual(errors, [])
+        value_warnings = [w for w in warnings if "placement value" in w]
+        self.assertEqual(value_warnings, [])
+        self.assertEqual(info["fitted"], 57)
+        self.assertEqual(info["dnp"], ["C13", "C14", "J8", "TH1"])
+
+    def test_bom_matches_generator_and_verified_skus(self):
+        gen_dir = str(Path(__file__).resolve().parents[1] / "hardware" / "gen")
+        if gen_dir not in sys.path:
+            sys.path.insert(0, gen_dir)
+        import design
+        import export
+
+        bom_path = check_fab.DEFAULT_FAB / "trash-sensor-node-revA-bom.csv"
+        rows = check_fab.read_bom(bom_path.read_text(encoding="utf-8"))
+        by_ref = {}
+        for row in rows:
+            lcsc = row.get("LCSC", "").strip()
+            if lcsc:
+                self.assertRegex(lcsc, r"^C\d+$")
+            for ref in row["Reference"].split():
+                by_ref[ref] = row
+
+        # Issue #53: SW1/SW2 split, D1/D2 merged desc, 0R jumper without 1%, verified SKUs
+        self.assertEqual(by_ref["SW1"]["Reference"], "SW1")
+        self.assertEqual(by_ref["SW1"]["Value"], "RESET")
+        self.assertEqual(by_ref["SW2"]["Reference"], "SW2")
+        self.assertEqual(by_ref["SW2"]["Value"], "BOOT")
+        self.assertEqual(by_ref["R19"]["Description"], "Resistor 0R jumper 0603")
+        self.assertIn("306041", by_ref["U4"]["Description"])
+        self.assertEqual(by_ref["U4"]["LCSC"], "C18548052")
+        self.assertIn("C2680344", by_ref["U3"]["Description"])
+
+        # Issue #52: Q1+Q2 reverse-battery, J2 pack NTC + DNP active TH1, R7=68k1, D1/D2=MBR120VLSFT1G
+        self.assertEqual(by_ref["D1"]["MPN"], "MBR120VLSFT1G")
+        self.assertEqual(by_ref["D1"]["LCSC"], "C223608")
+        self.assertIn("USB input; solar input", by_ref["D1"]["Description"])
+        self.assertEqual(by_ref["R7"]["Value"], "68k1")
+        self.assertEqual(by_ref["R7"]["LCSC"], "C245997")
+        self.assertEqual(by_ref["J2"]["MPN"], "B2B-ZR")
+        self.assertEqual(by_ref["J2"]["LCSC"], "C20088552")
+        self.assertEqual(by_ref["TH1"]["MPN"], "NTCG163JF103FT1")
+        self.assertEqual(by_ref["TH1"]["DNP"], "DNP")
+        self.assertEqual(by_ref["Q2"]["MPN"], "BSS138LT1G")
+        self.assertEqual(by_ref["Q2"]["LCSC"], "C82045")
+        self.assertEqual(by_ref["R11"]["Value"], "4M7")
+        self.assertEqual(by_ref["R21"]["Value"], "10M")
+
+        # Every fitted non-THT-connector part in design.PARTS has an LCSC SKU
+        tht_external = {"J4", "J6", "J7", "J8", "J9"}
+        for p in design.PARTS:
+            if not p["bom"] or p["dnp"] or p["ref"] in tht_external:
+                continue
+            self.assertIn(p["mpn"], design.LCSC, f"missing LCSC for {p['ref']} ({p['mpn']})")
+            self.assertEqual(by_ref[p["ref"]]["LCSC"], design.LCSC[p["mpn"]])
+
+        # Verify _merge_desc merges parenthetical suffixes cleanly
+        self.assertEqual(
+            export._merge_desc([{"desc": "Schottky (USB)"}, {"desc": "Schottky (solar)"}]),
+            "Schottky (USB; solar)",
+        )
 
 
 if __name__ == "__main__":

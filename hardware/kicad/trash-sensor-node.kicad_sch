@@ -4904,6 +4904,164 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x02"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x02"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x02_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:Thermistor_NTC"
 			(pin_numbers
 				(hide yes)
@@ -5173,164 +5331,6 @@
 					(at 0 -3.81 90)
 					(length 1.27)
 					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "Connector_Generic:Conn_01x02"
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "J"
-				(at 0 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "Conn_01x02"
-				(at 0 -5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "connector"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Connector*:*_1x??_*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "Conn_01x02_1_1"
-				(rectangle
-					(start -1.27 1.27)
-					(end 1.27 -3.81)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(rectangle
-					(start -1.27 0.127)
-					(end 0 -0.127)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -2.413)
-					(end 0 -2.667)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(pin passive line
-					(at -5.08 0 0)
-					(length 3.81)
-					(name "Pin_1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -2.54 0)
-					(length 3.81)
-					(name "Pin_2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -5626,6 +5626,339 @@
 				)
 			)
 			(symbol "DMG2301L_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "Transistor_FET:BSS138"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(embedded_fonts no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "BSS138"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 5.08 -1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" "https://www.onsemi.com/pub/Collateral/BSS138-D.PDF"
+				(at 5.08 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Description" "50V Vds, 0.22A Id, N-Channel MOSFET, SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "N-Channel MOSFET"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "BSS138_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905)
+						(xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0)
+						(xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286)
+						(xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508)
+						(xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27)
+						(xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.778)
+						(xy 3.302 -1.778)
+						(xy 3.302 1.778)
+						(xy 0.762 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 0)
+						(xy 2.032 0.381)
+						(xy 2.032 -0.381)
+						(xy 1.016 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54)
+						(xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54)
+						(xy 2.54 0)
+						(xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.921 0.381)
+						(xy 3.683 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 0.381)
+						(xy 2.921 -0.254)
+						(xy 3.683 -0.254)
+						(xy 3.302 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "BSS138_1_1"
 				(pin input line
 					(at -5.08 0 0)
 					(length 2.54)
@@ -6212,7 +6545,7 @@
 		)
 		(uuid "a1f9ebfe-0243-5437-bcb0-d93aaabae472")
 	)
-	(text "ISET 1k8 -> 494 mA charge. TMR to GND disables the safety timers (remove R7 for the defaults)."
+	(text "ISET 1k8 -> 494 mA charge. R7=68k1 sets ~54.5 min precharge / ~9.08 h max charge timer (extends under VIN-DPM)."
 		(exclude_from_sim no)
 		(at 205 43 0)
 		(effects
@@ -6221,9 +6554,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bd8855e0-2748-51fc-a276-d4d1d688646d")
+		(uuid "4ecdd09c-823f-5062-968e-f716395842af")
 	)
-	(text "TH1 stops charging below about 0 C and above about 50 C."
+	(text "J2 connects a pack-mounted 10k NTC for ~0 C to ~50 C cutoff; TH1 is an on-board DNP fallback."
 		(exclude_from_sim no)
 		(at 205 47 0)
 		(effects
@@ -6232,11 +6565,11 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "f858f292-97d4-5f5a-a3a5-5385fe34643f")
+		(uuid "c5fb5496-8577-539f-b307-aa777b301783")
 	)
 	(rectangle
 		(start 201 27)
-		(end 457 101.6)
+		(end 457 120.84)
 		(stroke
 			(width 0.15)
 			(type dash)
@@ -6269,7 +6602,7 @@
 		)
 		(uuid "1b7b0a0d-ac32-5069-90f1-f88bc8db33c9")
 	)
-	(text "Q1 blocks a reversed plug only with no USB or solar input."
+	(text "Q1+Q2+R11+C15+R21 blocks a reversed pack with or without USB/solar."
 		(exclude_from_sim no)
 		(at 465 43 0)
 		(effects
@@ -6278,9 +6611,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "75427098-81cd-50cb-8930-fcc0da81126a")
+		(uuid "b3d056bc-c502-51d8-b948-c44bda37d5d3")
 	)
-	(text "Open issue, see docs/revA-review.md."
+	(text "A BMS-tripped 0 V pack must be woken externally."
 		(exclude_from_sim no)
 		(at 465 47 0)
 		(effects
@@ -6289,11 +6622,11 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "5b05c27c-6caf-594f-b5de-6b160871d6bc")
+		(uuid "02c0882e-c3bf-57e9-8af0-8aaaf5ba9f39")
 	)
 	(rectangle
 		(start 461 27)
-		(end 577 81.28)
+		(end 577 100.52)
 		(stroke
 			(width 0.15)
 			(type dash)
@@ -6547,7 +6880,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "LoRaWAN module, STM32WLE5CC, US915/AU915/AS923, FCC/ISED certified, RF on pin 12"
+		(property "Description" "LoRaWAN module, STM32WLE5CC, US915/AU915/AS923, FCC/ISED certified, RF on pin 12 (RAK order code 306041 no-IPEX; confirm 306041/no-IPEX on JLCPCB C18548052, not C19723905 -SM-I; DigiKey 4735-RAK3172-9-SM-NICT-ND)"
 			(at 54.61 185.42 0)
 			(effects
 				(font
@@ -7647,7 +7980,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Resistor 0R 1% 0603"
+		(property "Description" "Resistor 0R jumper 0603"
 			(at 220.98 172.72 0)
 			(effects
 				(font
@@ -11451,7 +11784,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Load switch 1-5.5 V 2 A, 10 nA off, SOT-23-6"
+		(property "Description" "Load switch 1-5.5 V 2 A, 10 nA off, SOT-23-6 (alt: TPS22917DBVT / LCSC C2680344)"
 			(at 384.81 209.55 0)
 			(effects
 				(font
@@ -13813,7 +14146,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "MBR0520L"
+		(property "Value" "MBR120VLSFT1G"
 			(at 72.39 54.43 0)
 			(effects
 				(font
@@ -13840,7 +14173,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Schottky 20 V 0.5 A SOD-123 (USB input)"
+		(property "Description" "Schottky 20 V 1 A low-Vf SOD-123FL (USB input)"
 			(at 76.2 46.99 0)
 			(effects
 				(font
@@ -13858,7 +14191,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "MBR0520LT1G"
+		(property "MPN" "MBR120VLSFT1G"
 			(at 76.2 46.99 0)
 			(effects
 				(font
@@ -13964,7 +14297,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "MBR0520L"
+		(property "Value" "MBR120VLSFT1G"
 			(at 106.68 54.43 0)
 			(effects
 				(font
@@ -13991,7 +14324,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Schottky 20 V 0.5 A SOD-123 (solar input)"
+		(property "Description" "Schottky 20 V 1 A low-Vf SOD-123FL (solar input)"
 			(at 110.49 46.99 0)
 			(effects
 				(font
@@ -14009,7 +14342,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "MBR0520LT1G"
+		(property "MPN" "MBR120VLSFT1G"
 			(at 110.49 46.99 0)
 			(effects
 				(font
@@ -14802,7 +15135,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 294.64 60.96 0)
+		(at 316.23 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -14810,7 +15143,7 @@
 		(dnp no)
 		(uuid "081af59e-36b5-5c1d-8c0c-4cf2da186c1a")
 		(property "Reference" "C1"
-			(at 297.18 59.69 0)
+			(at 318.77 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14819,7 +15152,7 @@
 			)
 		)
 		(property "Value" "4u7"
-			(at 297.18 62.23 0)
+			(at 318.77 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14828,7 +15161,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-			(at 294.64 60.96 0)
+			(at 316.23 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14837,7 +15170,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 294.64 60.96 0)
+			(at 316.23 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14846,7 +15179,7 @@
 			)
 		)
 		(property "Description" "Capacitor 4.7 uF 25 V X5R 0805"
-			(at 294.64 60.96 0)
+			(at 316.23 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14855,7 +15188,7 @@
 			)
 		)
 		(property "Manufacturer" "Samsung"
-			(at 294.64 60.96 0)
+			(at 316.23 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14864,7 +15197,7 @@
 			)
 		)
 		(property "MPN" "CL21A475KAQNNNE"
-			(at 294.64 60.96 0)
+			(at 316.23 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14889,18 +15222,18 @@
 	)
 	(wire
 		(pts
-			(xy 294.64 57.15)
-			(xy 294.64 54.61)
+			(xy 316.23 57.15)
+			(xy 316.23 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "030e772e-d706-5d2b-a26f-f2b9e31eb937")
+		(uuid "f5003640-eeb1-5866-919a-231b0cb98116")
 	)
 	(global_label "VIN_CHG"
 		(shape passive)
-		(at 294.64 54.61 0)
+		(at 316.23 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -14908,7 +15241,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c5e10c37-1d73-50b5-94ca-ff3f599990fc")
+		(uuid "c95109de-8aa8-5bde-ae1e-537d51125f1f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -14921,18 +15254,18 @@
 	)
 	(wire
 		(pts
-			(xy 294.64 64.77)
-			(xy 294.64 67.31)
+			(xy 316.23 64.77)
+			(xy 316.23 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "728ee9a6-6d34-517d-a2c0-1e96513a8cf8")
+		(uuid "6d01b01f-db68-5f2b-aecc-b4f56bcfba6a")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 294.64 67.31 0)
+		(at 316.23 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -14940,7 +15273,7 @@
 			)
 			(justify left)
 		)
-		(uuid "668998bf-5d07-546a-98c7-f816fb2f3025")
+		(uuid "183a2b45-27fb-5c43-9675-2d322d8069c1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -14953,7 +15286,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 309.88 60.96 0)
+		(at 331.47 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -14961,7 +15294,7 @@
 		(dnp no)
 		(uuid "1da8cef5-dabe-51bf-b3ed-76791eaf0fe9")
 		(property "Reference" "R6"
-			(at 312.42 59.69 0)
+			(at 334.01 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14970,7 +15303,7 @@
 			)
 		)
 		(property "Value" "1k8"
-			(at 312.42 62.23 0)
+			(at 334.01 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14979,7 +15312,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 309.88 60.96 0)
+			(at 331.47 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14988,7 +15321,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 309.88 60.96 0)
+			(at 331.47 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14997,7 +15330,7 @@
 			)
 		)
 		(property "Description" "Resistor 1k8 1% 0603"
-			(at 309.88 60.96 0)
+			(at 331.47 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15006,7 +15339,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 309.88 60.96 0)
+			(at 331.47 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15015,7 +15348,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-071K8L"
-			(at 309.88 60.96 0)
+			(at 331.47 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15040,18 +15373,18 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 57.15)
-			(xy 309.88 54.61)
+			(xy 331.47 57.15)
+			(xy 331.47 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8353e488-16c1-5670-bdf2-f38ff186edb5")
+		(uuid "663bccbe-9c46-5ba4-b5c5-3c48f12d922d")
 	)
 	(global_label "ISET"
 		(shape passive)
-		(at 309.88 54.61 0)
+		(at 331.47 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15059,7 +15392,7 @@
 			)
 			(justify left)
 		)
-		(uuid "af666bc9-04c9-5632-9bdb-75a4fea40856")
+		(uuid "6346d153-d1c0-5cac-9191-4d8f80f1fc87")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15072,18 +15405,18 @@
 	)
 	(wire
 		(pts
-			(xy 309.88 64.77)
-			(xy 309.88 67.31)
+			(xy 331.47 64.77)
+			(xy 331.47 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "69f44e0a-d78c-5da1-b841-84cbb4a2eefe")
+		(uuid "219f9431-84f6-555a-bbcf-9c108a11d115")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 309.88 67.31 0)
+		(at 331.47 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15091,7 +15424,7 @@
 			)
 			(justify left)
 		)
-		(uuid "ad4f9045-f5a7-53f4-9644-8c8930fd3688")
+		(uuid "6827188f-3afb-5db0-b035-b290aafb22f8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15104,7 +15437,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 323.85 60.96 0)
+		(at 345.44 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -15112,7 +15445,7 @@
 		(dnp no)
 		(uuid "042a6c87-a6bc-577d-872e-d89709a246c0")
 		(property "Reference" "R7"
-			(at 326.39 59.69 0)
+			(at 347.98 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15120,8 +15453,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0R"
-			(at 326.39 62.23 0)
+		(property "Value" "68k1"
+			(at 347.98 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15130,7 +15463,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 323.85 60.96 0)
+			(at 345.44 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15139,7 +15472,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 323.85 60.96 0)
+			(at 345.44 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15147,8 +15480,8 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Resistor 0R 1% 0603"
-			(at 323.85 60.96 0)
+		(property "Description" "Resistor 68k1 1% 0603"
+			(at 345.44 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15157,7 +15490,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 323.85 60.96 0)
+			(at 345.44 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15165,8 +15498,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "RC0603JR-070RL"
-			(at 323.85 60.96 0)
+		(property "MPN" "RC0603FR-0768K1L"
+			(at 345.44 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15191,18 +15524,18 @@
 	)
 	(wire
 		(pts
-			(xy 323.85 57.15)
-			(xy 323.85 54.61)
+			(xy 345.44 57.15)
+			(xy 345.44 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "291d51eb-191e-57c0-8563-80bc17be936f")
+		(uuid "afb4781b-3c18-5910-8f64-c7b0710c22d6")
 	)
 	(global_label "TMR"
 		(shape passive)
-		(at 323.85 54.61 0)
+		(at 345.44 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15210,7 +15543,7 @@
 			)
 			(justify left)
 		)
-		(uuid "27cbe35f-96c5-5e56-99c2-e14b5b1c598d")
+		(uuid "d146cd16-6146-5d16-94b8-9a1c0ae06d9a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15223,18 +15556,18 @@
 	)
 	(wire
 		(pts
-			(xy 323.85 64.77)
-			(xy 323.85 67.31)
+			(xy 345.44 64.77)
+			(xy 345.44 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d40e1b5e-65b6-59f6-b418-780164ab21e2")
+		(uuid "ccb5413a-8894-57c5-8cd5-233960234184")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 323.85 67.31 0)
+		(at 345.44 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15242,7 +15575,7 @@
 			)
 			(justify left)
 		)
-		(uuid "b427431d-f24e-5d5a-b9e3-dc7a674a5f11")
+		(uuid "08fb95a9-6d02-5f41-bce5-c1c7b93a0a7d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15255,7 +15588,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 336.55 60.96 0)
+		(at 359.41 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -15263,7 +15596,7 @@
 		(dnp no)
 		(uuid "71169d20-8ec1-5a57-b988-7e3e2f66d803")
 		(property "Reference" "R5"
-			(at 339.09 59.69 0)
+			(at 361.95 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15272,7 +15605,7 @@
 			)
 		)
 		(property "Value" "1k5"
-			(at 339.09 62.23 0)
+			(at 361.95 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15281,7 +15614,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 336.55 60.96 0)
+			(at 359.41 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15290,7 +15623,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 336.55 60.96 0)
+			(at 359.41 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15299,7 +15632,7 @@
 			)
 		)
 		(property "Description" "Resistor 1k5 1% 0603"
-			(at 336.55 60.96 0)
+			(at 359.41 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15308,7 +15641,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 336.55 60.96 0)
+			(at 359.41 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15317,7 +15650,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-071K5L"
-			(at 336.55 60.96 0)
+			(at 359.41 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15342,18 +15675,18 @@
 	)
 	(wire
 		(pts
-			(xy 336.55 57.15)
-			(xy 336.55 54.61)
+			(xy 359.41 57.15)
+			(xy 359.41 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "59d5461a-088e-52d2-b380-80b6896a2717")
+		(uuid "7b6f8062-f105-5eba-9dca-5b62fade3aef")
 	)
 	(global_label "ILIM"
 		(shape passive)
-		(at 336.55 54.61 0)
+		(at 359.41 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15361,7 +15694,7 @@
 			)
 			(justify left)
 		)
-		(uuid "a42579e5-10f9-5f29-9f2f-36a299c1611f")
+		(uuid "adc58b7b-5610-574f-9ab0-2fef378ea95a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15374,18 +15707,18 @@
 	)
 	(wire
 		(pts
-			(xy 336.55 64.77)
-			(xy 336.55 67.31)
+			(xy 359.41 64.77)
+			(xy 359.41 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1f1941af-b41b-50cb-bb28-0671b3b70178")
+		(uuid "61ae2d9a-02de-5243-9178-29bd24a18fd3")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 336.55 67.31 0)
+		(at 359.41 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15393,7 +15726,7 @@
 			)
 			(justify left)
 		)
-		(uuid "244ccc1f-3c86-5ba3-824d-bd9a88afaf1f")
+		(uuid "9225ce8b-bc80-5e9d-bdb3-fdbcd478834e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15406,7 +15739,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 349.25 60.96 0)
+		(at 373.38 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -15414,7 +15747,7 @@
 		(dnp no)
 		(uuid "734533bf-dd04-52cd-bba9-54ec4a698830")
 		(property "Reference" "C2"
-			(at 351.79 59.69 0)
+			(at 375.92 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15423,7 +15756,7 @@
 			)
 		)
 		(property "Value" "10u"
-			(at 351.79 62.23 0)
+			(at 375.92 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15432,7 +15765,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-			(at 349.25 60.96 0)
+			(at 373.38 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15441,7 +15774,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 349.25 60.96 0)
+			(at 373.38 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15450,7 +15783,7 @@
 			)
 		)
 		(property "Description" "Capacitor 10 uF 16 V X5R 0805"
-			(at 349.25 60.96 0)
+			(at 373.38 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15459,7 +15792,7 @@
 			)
 		)
 		(property "Manufacturer" "Samsung"
-			(at 349.25 60.96 0)
+			(at 373.38 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15468,7 +15801,7 @@
 			)
 		)
 		(property "MPN" "CL21A106KOQNNNE"
-			(at 349.25 60.96 0)
+			(at 373.38 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15493,18 +15826,18 @@
 	)
 	(wire
 		(pts
-			(xy 349.25 57.15)
-			(xy 349.25 54.61)
+			(xy 373.38 57.15)
+			(xy 373.38 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4ded03f8-206f-548d-8905-12df29a1d81a")
+		(uuid "e7569e67-6c7d-51e9-bb8e-88d65604c74e")
 	)
 	(global_label "VSYS"
 		(shape passive)
-		(at 349.25 54.61 0)
+		(at 373.38 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15512,7 +15845,7 @@
 			)
 			(justify left)
 		)
-		(uuid "34fc1ade-53e9-52a4-99b2-511a9ac0d33f")
+		(uuid "a884c39f-0943-5294-85c4-ea93c0a09e18")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15525,18 +15858,18 @@
 	)
 	(wire
 		(pts
-			(xy 349.25 64.77)
-			(xy 349.25 67.31)
+			(xy 373.38 64.77)
+			(xy 373.38 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "35d60699-53a8-5cd4-a9a2-ddd30c699417")
+		(uuid "c49e0f43-baf2-5337-a442-c22ab1cfeb03")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 349.25 67.31 0)
+		(at 373.38 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15544,7 +15877,7 @@
 			)
 			(justify left)
 		)
-		(uuid "de39bced-fc35-58a7-b05d-017b86e7b925")
+		(uuid "0c717b65-73f9-575e-b233-ba9d6495a287")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15557,7 +15890,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 363.22 60.96 0)
+		(at 386.08 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -15565,7 +15898,7 @@
 		(dnp no)
 		(uuid "8a23ce0d-e5d1-55bd-840a-9a5911697b0d")
 		(property "Reference" "C3"
-			(at 365.76 59.69 0)
+			(at 388.62 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15574,7 +15907,7 @@
 			)
 		)
 		(property "Value" "10u"
-			(at 365.76 62.23 0)
+			(at 388.62 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15583,7 +15916,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-			(at 363.22 60.96 0)
+			(at 386.08 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15592,7 +15925,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 363.22 60.96 0)
+			(at 386.08 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15601,7 +15934,7 @@
 			)
 		)
 		(property "Description" "Capacitor 10 uF 16 V X5R 0805"
-			(at 363.22 60.96 0)
+			(at 386.08 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15610,7 +15943,7 @@
 			)
 		)
 		(property "Manufacturer" "Samsung"
-			(at 363.22 60.96 0)
+			(at 386.08 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15619,7 +15952,7 @@
 			)
 		)
 		(property "MPN" "CL21A106KOQNNNE"
-			(at 363.22 60.96 0)
+			(at 386.08 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15644,18 +15977,18 @@
 	)
 	(wire
 		(pts
-			(xy 363.22 57.15)
-			(xy 363.22 54.61)
+			(xy 386.08 57.15)
+			(xy 386.08 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "68e9c948-4075-59f9-9248-907e5c43d02e")
+		(uuid "566be72b-4f83-5fa2-84e6-53e38241b57b")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 363.22 54.61 0)
+		(at 386.08 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15663,7 +15996,7 @@
 			)
 			(justify left)
 		)
-		(uuid "60123f44-46f7-5118-ae56-69e7c62cdf79")
+		(uuid "1e74fd7c-9cfb-5eea-afd1-bb94a3d31806")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15676,18 +16009,18 @@
 	)
 	(wire
 		(pts
-			(xy 363.22 64.77)
-			(xy 363.22 67.31)
+			(xy 386.08 64.77)
+			(xy 386.08 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "07e00e8c-da24-5971-b587-a10352fd64da")
+		(uuid "cc3c7aef-366e-51fe-9981-73ee5af2f066")
 	)
 	(global_label "VBAT"
 		(shape passive)
-		(at 363.22 67.31 0)
+		(at 386.08 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15695,7 +16028,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1a44bad1-7550-5f2d-a0fa-aaa0b85f7e1b")
+		(uuid "90b0b8a6-3217-537c-b850-5649001450f1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15859,7 +16192,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 375.92 60.96 0)
+		(at 400.05 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -15867,7 +16200,7 @@
 		(dnp no)
 		(uuid "8120cf2a-4a4f-518b-b267-8aaa1476db76")
 		(property "Reference" "R8"
-			(at 378.46 59.69 0)
+			(at 402.59 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15876,7 +16209,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 378.46 62.23 0)
+			(at 402.59 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15885,7 +16218,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 375.92 60.96 0)
+			(at 400.05 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15894,7 +16227,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 375.92 60.96 0)
+			(at 400.05 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15903,7 +16236,7 @@
 			)
 		)
 		(property "Description" "Resistor 1k 1% 0603"
-			(at 375.92 60.96 0)
+			(at 400.05 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15912,7 +16245,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 375.92 60.96 0)
+			(at 400.05 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15921,7 +16254,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-071KL"
-			(at 375.92 60.96 0)
+			(at 400.05 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15946,18 +16279,18 @@
 	)
 	(wire
 		(pts
-			(xy 375.92 57.15)
-			(xy 375.92 54.61)
+			(xy 400.05 57.15)
+			(xy 400.05 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "51050b4a-60a9-562a-a6ab-730f03cf39b1")
+		(uuid "e5a3675d-52d8-5a4a-92ed-1a5e1e9a8727")
 	)
 	(global_label "CHG_A"
 		(shape passive)
-		(at 375.92 54.61 0)
+		(at 400.05 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15965,7 +16298,7 @@
 			)
 			(justify left)
 		)
-		(uuid "5d10b141-7810-5094-aaab-5bbd36560cb1")
+		(uuid "4bd16688-07fe-5550-93a5-f8be10c27754")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -15978,18 +16311,18 @@
 	)
 	(wire
 		(pts
-			(xy 375.92 64.77)
-			(xy 375.92 67.31)
+			(xy 400.05 64.77)
+			(xy 400.05 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "504faa4c-8e6d-523a-b95c-4f9f39d1763e")
+		(uuid "2e11141c-cc80-5504-99c1-14f9ab89e62e")
 	)
 	(global_label "VSYS"
 		(shape passive)
-		(at 375.92 67.31 0)
+		(at 400.05 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15997,7 +16330,7 @@
 			)
 			(justify left)
 		)
-		(uuid "f20955aa-9361-5dad-ae31-ee0ef6b0d142")
+		(uuid "05521b49-8d70-5fde-9b56-f31f0a3f21b0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16010,7 +16343,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 389.89 60.96 0)
+		(at 414.02 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -16018,7 +16351,7 @@
 		(dnp no)
 		(uuid "bb2dd578-009d-591b-ab22-9b9e1b7442e1")
 		(property "Reference" "R4"
-			(at 392.43 59.69 0)
+			(at 416.56 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16027,7 +16360,7 @@
 			)
 		)
 		(property "Value" "200k"
-			(at 392.43 62.23 0)
+			(at 416.56 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16036,7 +16369,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 389.89 60.96 0)
+			(at 414.02 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16045,7 +16378,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 389.89 60.96 0)
+			(at 414.02 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16054,7 +16387,7 @@
 			)
 		)
 		(property "Description" "Resistor 200k 1% 0603"
-			(at 389.89 60.96 0)
+			(at 414.02 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16063,7 +16396,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 389.89 60.96 0)
+			(at 414.02 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16072,7 +16405,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-07200KL"
-			(at 389.89 60.96 0)
+			(at 414.02 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16097,18 +16430,18 @@
 	)
 	(wire
 		(pts
-			(xy 389.89 57.15)
-			(xy 389.89 54.61)
+			(xy 414.02 57.15)
+			(xy 414.02 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ba0f1eef-c7a5-59a0-80d8-1c94db3aecbb")
+		(uuid "be905080-f6ba-578d-98ed-a8c112b0f6c8")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 389.89 54.61 0)
+		(at 414.02 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16116,7 +16449,7 @@
 			)
 			(justify left)
 		)
-		(uuid "0d03faf6-1b44-57bc-9b52-eddcc2ca47be")
+		(uuid "b4bc48a2-af74-564b-9d93-b319c96d9d9f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16129,18 +16462,18 @@
 	)
 	(wire
 		(pts
-			(xy 389.89 64.77)
-			(xy 389.89 67.31)
+			(xy 414.02 64.77)
+			(xy 414.02 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4f35dddd-594d-5987-8a34-1f9d2502106b")
+		(uuid "3f0aa067-eeff-5f5c-be36-cebcc1b38607")
 	)
 	(global_label "EN1"
 		(shape passive)
-		(at 389.89 67.31 0)
+		(at 414.02 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16148,7 +16481,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8e3bb554-4c36-58b8-a59e-e3ee1c7b2a75")
+		(uuid "b7f7cbc7-5e03-5b22-92d2-9ab2be3daff1")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16161,7 +16494,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 405.13 60.96 0)
+		(at 427.99 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -16169,7 +16502,7 @@
 		(dnp no)
 		(uuid "f33392ba-0d57-5e08-973b-fa07613d8168")
 		(property "Reference" "R3"
-			(at 407.67 59.69 0)
+			(at 430.53 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16178,7 +16511,7 @@
 			)
 		)
 		(property "Value" "100k"
-			(at 407.67 62.23 0)
+			(at 430.53 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16187,7 +16520,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 405.13 60.96 0)
+			(at 427.99 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16196,7 +16529,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 405.13 60.96 0)
+			(at 427.99 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16205,7 +16538,7 @@
 			)
 		)
 		(property "Description" "Resistor 100k 1% 0603"
-			(at 405.13 60.96 0)
+			(at 427.99 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16214,7 +16547,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 405.13 60.96 0)
+			(at 427.99 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16223,7 +16556,7 @@
 			)
 		)
 		(property "MPN" "RC0603FR-07100KL"
-			(at 405.13 60.96 0)
+			(at 427.99 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16248,18 +16581,18 @@
 	)
 	(wire
 		(pts
-			(xy 405.13 57.15)
-			(xy 405.13 54.61)
+			(xy 427.99 57.15)
+			(xy 427.99 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1f52a643-6052-509f-bf89-75807279d799")
+		(uuid "a0ed3054-98d0-558e-b549-ade1f6f266ce")
 	)
 	(global_label "EN1"
 		(shape passive)
-		(at 405.13 54.61 0)
+		(at 427.99 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16267,7 +16600,7 @@
 			)
 			(justify left)
 		)
-		(uuid "34a2c4b2-7e1f-5c4f-92ee-622faecdddd4")
+		(uuid "300a6d65-a7ac-5c50-95af-92a8ed032678")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16280,18 +16613,18 @@
 	)
 	(wire
 		(pts
-			(xy 405.13 64.77)
-			(xy 405.13 67.31)
+			(xy 427.99 64.77)
+			(xy 427.99 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "10dd967e-169e-57a4-97f9-b21efe53aff5")
+		(uuid "aad88ea4-e67d-55cb-b1ee-2def625f863d")
 	)
 	(global_label "VIN_CHG"
 		(shape passive)
-		(at 405.13 67.31 0)
+		(at 427.99 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16299,7 +16632,158 @@
 			)
 			(justify left)
 		)
-		(uuid "6eccb6a2-a067-55c2-93f1-deff143f0b1a")
+		(uuid "4513210d-93fc-5ede-857b-0bd58b2e0111")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 307.34 54.61 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "5989322e-97d1-5d8e-9b67-f983f456a6f2")
+		(property "Reference" "J2"
+			(at 302.26 62.29 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "NTC"
+			(at 302.26 64.59 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_ZH_B2B-ZR_1x02_P1.50mm_Vertical"
+			(at 307.34 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 307.34 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "JST ZH 2-pin, pack-coupled 10k NTC header (do not fit TH1 when used)"
+			(at 307.34 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Manufacturer" "JST"
+			(at 307.34 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "B2B-ZR"
+			(at 307.34 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0881b0d7-c895-598b-85c0-f1c195339ac8")
+		)
+		(pin "2"
+			(uuid "f7e05f55-d38e-58d7-828a-bb6344a70c64")
+		)
+		(instances
+			(project "trash-sensor-node"
+				(path "/290868b9-fe28-554d-90cc-4c4ced829ddf"
+					(reference "J2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 302.26 54.61)
+			(xy 299.72 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "732c28d9-95b3-586a-9ad6-19521e9247a4")
+	)
+	(global_label "TS"
+		(shape passive)
+		(at 299.72 54.61 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4cca5ea0-8eb9-5c6e-b562-a90f6cd93aeb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 302.26 57.15)
+			(xy 299.72 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4d32f26e-869c-5723-b470-80c30c2bf0af")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 299.72 57.15 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "d4930241-244a-54dd-b99c-a0c139a982d2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16312,15 +16796,15 @@
 	)
 	(symbol
 		(lib_id "Device:Thermistor_NTC")
-		(at 420.37 60.96 0)
+		(at 208.28 109.22 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "daa192eb-ac7f-57eb-b9e1-88e3fe81cb21")
 		(property "Reference" "TH1"
-			(at 422.91 59.69 0)
+			(at 210.82 107.95 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16329,7 +16813,7 @@
 			)
 		)
 		(property "Value" "10k NTC"
-			(at 422.91 62.23 0)
+			(at 210.82 110.49 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16338,7 +16822,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 420.37 60.96 0)
+			(at 208.28 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16347,7 +16831,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 420.37 60.96 0)
+			(at 208.28 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16355,8 +16839,8 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "NTC thermistor 10k B3380 0603 (battery temperature)"
-			(at 420.37 60.96 0)
+		(property "Description" "NTC thermistor 10k B3380 0603 (on-board fallback, DNP when J2 pack NTC used; alt: Murata NCU18XH103F60RB C440252)"
+			(at 208.28 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16364,8 +16848,8 @@
 				(hide yes)
 			)
 		)
-		(property "Manufacturer" "Murata"
-			(at 420.37 60.96 0)
+		(property "Manufacturer" "TDK"
+			(at 208.28 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16373,8 +16857,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "NCP18XH103F03RB"
-			(at 420.37 60.96 0)
+		(property "MPN" "NTCG163JF103FT1"
+			(at 208.28 109.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16399,18 +16883,18 @@
 	)
 	(wire
 		(pts
-			(xy 420.37 57.15)
-			(xy 420.37 54.61)
+			(xy 208.28 105.41)
+			(xy 208.28 102.87)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b5bc0b3c-9027-58b8-b89c-1371815f77c1")
+		(uuid "aba3db82-ed15-5f60-bce2-00b79dd7de12")
 	)
 	(global_label "TS"
 		(shape passive)
-		(at 420.37 54.61 0)
+		(at 208.28 102.87 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16418,7 +16902,7 @@
 			)
 			(justify left)
 		)
-		(uuid "7b1be93d-833f-5ec0-a4ef-ea68deebc152")
+		(uuid "ff389471-16ed-5ceb-9184-91e60b4af52e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16431,18 +16915,18 @@
 	)
 	(wire
 		(pts
-			(xy 420.37 64.77)
-			(xy 420.37 67.31)
+			(xy 208.28 113.03)
+			(xy 208.28 115.57)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3509705a-3645-51bf-b1a4-abc636c44d00")
+		(uuid "55f188de-3172-5b17-9302-ed2165dc161c")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 420.37 67.31 0)
+		(at 208.28 115.57 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16450,7 +16934,7 @@
 			)
 			(justify left)
 		)
-		(uuid "3b28d163-cff3-55b6-8135-c2a83fd15fdb")
+		(uuid "aa6481be-995a-59af-a0a9-dd8db1249d84")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16463,7 +16947,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
-		(at 513.08 54.61 0)
+		(at 543.56 54.61 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -16471,7 +16955,7 @@
 		(dnp no)
 		(uuid "fee83b6c-319b-5552-8281-b8a6b2172aba")
 		(property "Reference" "J3"
-			(at 508 62.29 0)
+			(at 538.48 62.29 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16480,7 +16964,7 @@
 			)
 		)
 		(property "Value" "BATTERY"
-			(at 508 64.59 0)
+			(at 538.48 64.59 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16489,7 +16973,7 @@
 			)
 		)
 		(property "Footprint" "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical"
-			(at 513.08 54.61 0)
+			(at 543.56 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16498,7 +16982,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 513.08 54.61 0)
+			(at 543.56 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16507,7 +16991,7 @@
 			)
 		)
 		(property "Description" "JST PH 2-pin, 1S Li-ion pack with protection (pin 2 = +)"
-			(at 513.08 54.61 0)
+			(at 543.56 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16516,7 +17000,7 @@
 			)
 		)
 		(property "Manufacturer" "JST"
-			(at 513.08 54.61 0)
+			(at 543.56 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16525,7 +17009,7 @@
 			)
 		)
 		(property "MPN" "B2B-PH-K-S"
-			(at 513.08 54.61 0)
+			(at 543.56 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16550,18 +17034,18 @@
 	)
 	(wire
 		(pts
-			(xy 508 54.61)
-			(xy 505.46 54.61)
+			(xy 538.48 54.61)
+			(xy 535.94 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "998435b4-8e14-5387-983c-fc3142e418f6")
+		(uuid "7074f678-e0aa-5233-80e4-f109dbfc8372")
 	)
 	(global_label "GND"
 		(shape passive)
-		(at 505.46 54.61 180)
+		(at 535.94 54.61 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16569,7 +17053,7 @@
 			)
 			(justify right)
 		)
-		(uuid "87251f63-f832-5cc1-a465-84876995c40a")
+		(uuid "99462647-76e8-5fa9-853e-c59720e757c7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16582,18 +17066,18 @@
 	)
 	(wire
 		(pts
-			(xy 508 57.15)
-			(xy 505.46 57.15)
+			(xy 538.48 57.15)
+			(xy 535.94 57.15)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "32d85f62-50f1-5458-a239-461f7bbe2eeb")
+		(uuid "7edec6e5-d97a-542f-83ad-f4dc5307c545")
 	)
 	(global_label "BAT_P"
 		(shape passive)
-		(at 505.46 57.15 180)
+		(at 535.94 57.15 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16601,7 +17085,7 @@
 			)
 			(justify right)
 		)
-		(uuid "60f3dcee-6ed5-5458-ac1e-4b855453b292")
+		(uuid "37e45955-44a9-5def-90e4-eca0428053c5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16657,7 +17141,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "P-MOSFET -20 V 4.2 A SOT-23 (reverse-battery protection)"
+		(property "Description" "P-MOSFET -20 V 4.2 A SOT-23 (reverse-battery protection, driven by Q2)"
 			(at 482.6 62.23 0)
 			(effects
 				(font
@@ -16800,7 +17284,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 523.24 60.96 0)
+		(at 553.72 60.96 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -16808,7 +17292,7 @@
 		(dnp no)
 		(uuid "81ae959b-b353-5faf-9c37-b4c0d3541faf")
 		(property "Reference" "R11"
-			(at 525.78 59.69 0)
+			(at 556.26 59.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16816,8 +17300,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
-			(at 525.78 62.23 0)
+		(property "Value" "4M7"
+			(at 556.26 62.23 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16826,7 +17310,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 523.24 60.96 0)
+			(at 553.72 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16835,7 +17319,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 523.24 60.96 0)
+			(at 553.72 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16843,8 +17327,8 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Resistor 10k 1% 0603"
-			(at 523.24 60.96 0)
+		(property "Description" "Resistor 4M7 1% 0603"
+			(at 553.72 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16853,7 +17337,7 @@
 			)
 		)
 		(property "Manufacturer" "Yageo"
-			(at 523.24 60.96 0)
+			(at 553.72 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16861,8 +17345,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "RC0603FR-0710KL"
-			(at 523.24 60.96 0)
+		(property "MPN" "RC0603FR-074M7L"
+			(at 553.72 60.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16887,18 +17371,18 @@
 	)
 	(wire
 		(pts
-			(xy 523.24 57.15)
-			(xy 523.24 54.61)
+			(xy 553.72 57.15)
+			(xy 553.72 54.61)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "90301e47-0cb7-5559-b8c8-75f7ec6cac7f")
+		(uuid "01eccbfb-15e2-58ad-9455-d1f9be045e55")
 	)
-	(global_label "Q1_G"
+	(global_label "VBAT"
 		(shape passive)
-		(at 523.24 54.61 0)
+		(at 553.72 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16906,7 +17390,7 @@
 			)
 			(justify left)
 		)
-		(uuid "73dbcc40-f6cd-5a26-a262-eb5d8e765214")
+		(uuid "838fed2c-0c4e-5b7b-9044-20b65f7353eb")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects
@@ -16919,18 +17403,18 @@
 	)
 	(wire
 		(pts
-			(xy 523.24 64.77)
-			(xy 523.24 67.31)
+			(xy 553.72 64.77)
+			(xy 553.72 67.31)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "27db8ee3-3eb4-52df-bbfc-c4532d62e742")
+		(uuid "1e5f5f51-25f5-5529-9f38-1dea204a53f1")
 	)
-	(global_label "GND"
+	(global_label "Q1_G"
 		(shape passive)
-		(at 523.24 67.31 0)
+		(at 553.72 67.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16938,7 +17422,495 @@
 			)
 			(justify left)
 		)
-		(uuid "2a29faa4-a3b6-5cc4-a5be-4bdd792a4b5d")
+		(uuid "133fa920-5f2f-5b84-8558-14223963be6a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 468.63 88.9 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a16d8dbc-531c-582e-94ab-893ef47ca561")
+		(property "Reference" "C15"
+			(at 471.17 87.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n"
+			(at 471.17 90.17 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 468.63 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 468.63 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Capacitor 100 nF 50 V X7R 0603"
+			(at 468.63 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Manufacturer" "Yageo"
+			(at 468.63 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 468.63 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "11b1ec41-091f-5850-b4e9-d3937e4c8c87")
+		)
+		(pin "2"
+			(uuid "bb87ecff-6592-5dfb-8f4c-fd54fb9a8da4")
+		)
+		(instances
+			(project "trash-sensor-node"
+				(path "/290868b9-fe28-554d-90cc-4c4ced829ddf"
+					(reference "C15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 468.63 85.09)
+			(xy 468.63 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e964ccfe-995f-5c45-9f32-07f5fe728223")
+	)
+	(global_label "VBAT"
+		(shape passive)
+		(at 468.63 82.55 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3903c809-6b33-58f1-974f-270948f4208f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 468.63 92.71)
+			(xy 468.63 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8269c2d3-6400-5f8d-a749-3d2ff11d564a")
+	)
+	(global_label "Q1_G"
+		(shape passive)
+		(at 468.63 95.25 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "8142c7bf-248c-5e81-881f-ee75ed67c6f5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Transistor_FET:BSS138")
+		(at 513.08 62.23 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2c1a09e1-876f-558f-b9d1-95df34f97d18")
+		(property "Reference" "Q2"
+			(at 508 72.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "BSS138"
+			(at 508 74.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 513.08 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 513.08 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "N-MOSFET 50 V 200 mA SOT-23 (pack-driven Q1 gate switch; alt: BSS138-7-F C40912)"
+			(at 513.08 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Manufacturer" "onsemi"
+			(at 513.08 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BSS138LT1G"
+			(at 513.08 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "e5c0cd70-a3a9-5a16-9731-7a3f818bf8e2")
+		)
+		(pin "2"
+			(uuid "948d39ca-0923-5eaa-8b0a-d0e110703ad8")
+		)
+		(pin "3"
+			(uuid "17e8905c-93e2-598c-851d-612e2d0d27b8")
+		)
+		(instances
+			(project "trash-sensor-node"
+				(path "/290868b9-fe28-554d-90cc-4c4ced829ddf"
+					(reference "Q2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 508 62.23)
+			(xy 505.46 62.23)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "109b3766-5f88-5a62-8276-88e7424f3ca0")
+	)
+	(global_label "BAT_P"
+		(shape passive)
+		(at 505.46 62.23 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a3551c9c-cb02-58f0-9931-589693bb87ee")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 515.62 67.31)
+			(xy 515.62 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "52ff3315-ef0e-58c5-b013-254a565f4455")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 515.62 69.85 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "e5586bca-9312-5dfe-a0f0-0090433ba2cb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 515.62 57.15)
+			(xy 515.62 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "43826856-e7b6-5f6f-9532-f30a322cfa1a")
+	)
+	(global_label "Q1_G"
+		(shape passive)
+		(at 515.62 54.61 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "e8b559ae-1686-5bb9-bd34-ffc3101be6b9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 482.6 88.9 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ebb21512-e957-5d81-92cb-11125796fbbd")
+		(property "Reference" "R21"
+			(at 485.14 87.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10M"
+			(at 485.14 90.17 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 482.6 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 482.6 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Resistor 10M 1% 0603"
+			(at 482.6 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Manufacturer" "Yageo"
+			(at 482.6 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "RC0603FR-0710ML"
+			(at 482.6 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "08291f1e-a8d3-59ab-ab75-d4a71de82316")
+		)
+		(pin "2"
+			(uuid "7cfe99e3-6417-524c-b51b-db6f55197fe5")
+		)
+		(instances
+			(project "trash-sensor-node"
+				(path "/290868b9-fe28-554d-90cc-4c4ced829ddf"
+					(reference "R21")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 482.6 85.09)
+			(xy 482.6 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "187565a5-a036-56f5-9906-5bd1d026c811")
+	)
+	(global_label "BAT_P"
+		(shape passive)
+		(at 482.6 82.55 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d9abc979-6399-506d-8409-9dbd5adaae9e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 482.6 92.71)
+			(xy 482.6 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e54227a1-4846-5fdc-aa45-da49f8bbc56b")
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 482.6 95.25 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "6fbc4a13-c771-5999-bcae-615140e05cf0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 0 0 0)
 			(effects

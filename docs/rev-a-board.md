@@ -29,9 +29,9 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 
 **The board was placed and routed by a script and no person has reviewed it.** Have someone who has built boards look over the schematic PDF and the layout, and order a small prototype batch before anything larger. 15 reference designators had no room on the silkscreen and appear on the fabrication layer only.
 
-The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every part, and the bought items that are not soldered (battery, probe, antenna, cable gland, programming cable).
+The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number and verified LCSC SKU (for SMT parts plus J2/J3) for every board part, plus the bought items that are not soldered (battery, pack thermistor lead, probe, antenna, cable gland, programming cable).
 
-See the [automated Rev A PCB and BOM review](revA-review.md) for the open fabrication blockers, and the [Rev A pilot review](pilot-review.md) for the enclosure fit findings, fabrication blockers, gateway survey, and acceptance checklists.
+See the [automated Rev A PCB and BOM review](revA-review.md) for the resolved electrical findings (#52, #53) and remaining human sign-off requirement, and the [Rev A pilot review](pilot-review.md) for the enclosure fit findings, gateway survey, and acceptance checklists.
 
 ## Cost
 
@@ -67,8 +67,8 @@ Screw terminal J4, from the top of the board. The silkscreen numbers the end pos
 - The probe pin numbers are from the pin table on DFRobot's SEN0311 wiki and are printed on the silkscreen (`A02YYUW 1-4 = J4 6-3`). The wire colours are from memory: the wiki gives them only in a picture. Tag each wire with its probe pin number from DFRobot's numbered plug drawing before cutting the plug off.
 - Cut the plug off the probe cable. A plug will not pass through the PG7 gland.
 - The solar panel must be a "6 V" type with an open-circuit voltage of 9 V or less.
-- Battery connector J3: pin 1 is minus and pin 2 is plus. Check the keyed pack with a multimeter before connecting it. The reverse-polarity behavior with USB or solar connected is a fabrication blocker.
-- The charger uses an on-board thermistor. Verify that the thermistor tracks the cells and that charging stops at the pack's specified temperature limits before use.
+- Battery connector J3: pin 1 is minus and pin 2 is plus. Check the keyed pack with a multimeter before connecting it. Q1+Q2+R11+C15+R21 blocks a reversed pack with or without USB/solar attached; note that a pack whose internal BMS has tripped open (0 V) must be woken externally.
+- Pack thermistor connector J2 (JST-ZH 2-pin): plug in the pack-bonded 10 kΩ NTC lead (`Murata NXFT15XH103FA2B100` taped to the Adafruit 354 cells). On-board `TH1` is left DNP by default; never populate `TH1` while `J2` is used. Leaving `J2` unplugged fails safe (charging disabled).
 
 ## Flashing
 
@@ -148,8 +148,7 @@ Confirm these before ordering parts or relying on them:
 - **A02YYUW wire colours** are from memory. The frame format (0xFF, high byte, low byte, checksum; millimetres; 9600 baud) matches DFRobot's wiki.
 - **A02YYUW probe mount.** V3 assumes a 22 mm cylindrical body. The specified DFRobot SEN0311 has a rectangular housing with mounting ears. Confirm the part in hand and fit a compatible bracket before printing deployment cases. See the [fit review](pilot-review.md#1-enclosure-v3).
 - **Battery plug polarity** (see [Wiring](#wiring)).
-- **Part numbers.** These were looked up and exist as described: Phoenix 1984659, Amphenol 132291-12 (ships with a nut and lock washer), Linx ANT-916-CW-HWR-SMA (the tilt-and-swivel version), GCT USB4125-GF-A, Diodes DMG2305UX-7, Murata NCP18XH103F03RB, Lite-On LTST-C191KFKT, Littelfuse SP0502BAHTG, Wurth 61300611121, Samsung CL21A226MPQNNNE. The RAK3172 was checked on DigiKey on 2026-11-09. The remaining passives, the green LED, the other two pin headers, the buttons, the diodes, the JST connectors and the TI and Microchip parts were not looked up one by one.
-- **The Murata thermistor** is marked "not recommended for new designs" by some distributors. It is still stocked; any 10 k NTC with a B value near 3380 in 0603 replaces it.
+- **Part numbers.** Every board part has a verified MPN, and all SMT parts (plus `J2`/`J3`) have verified LCSC SKUs in `hardware/gen/design.py`. Confirm RAK order code `306041` (no-IPEX, RF on pin 12) on JLCPCB `C18548052` (or DigiKey `4735-RAK3172-9-SM-NICT-ND`) at order time, and note `TPS22917DBVT` (`C2680344`) as the 250-pc reel alternate for `U3`. Through-hole connectors (`J4`, `J6`, `J7`, `J8`, `J9`) are sourced from DigiKey/Mouser.
 - **RF performance.** The 51 ohm antenna trace is a formula result. Nothing was simulated or measured.
 - **Battery life.** The estimate is 2 to 2.5 mAh a day at 15-minute readings, plus self-discharge, which fits the 4400 mAh pack for more than a year. Nothing was measured.
 - **SMA thread.** The KiCad model shows 9.7 mm of the connector outside the floor. How much of that is thread was not checked.

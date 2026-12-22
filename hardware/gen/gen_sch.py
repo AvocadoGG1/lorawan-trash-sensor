@@ -219,11 +219,11 @@ GROUP_BOX = {
 GROUP_NOTES = {
     "Power input": "USB-C (5 V, 5.1k CC pull-downs) and a 6 V solar panel (Voc <= 9 V) are diode-ORed into the charger.",
     "Charger and power path": "EN2=0, EN1=1 while an input is present: 500 mA input limit with input-voltage DPM (lets a small panel work).\n"
-                              "ISET 1k8 -> 494 mA charge. TMR to GND disables the safety timers (remove R7 for the defaults).\n"
-                              "TH1 stops charging below about 0 C and above about 50 C.",
+                              "ISET 1k8 -> 494 mA charge. R7=68k1 sets ~54.5 min precharge / ~9.08 h max charge timer (extends under VIN-DPM).\n"
+                              "J2 connects a pack-mounted 10k NTC for ~0 C to ~50 C cutoff; TH1 is an on-board DNP fallback.",
     "Battery": "1S Li-ion pack with its own protection PCB. J3: 1 = -, 2 = +.\n"
-               "Q1 blocks a reversed plug only with no USB or solar input.\n"
-               "Open issue, see docs/revA-review.md.",
+               "Q1+Q2+R11+C15+R21 blocks a reversed pack with or without USB/solar.\n"
+               "A BMS-tripped 0 V pack must be woken externally.",
     "3.3 V regulator": "Fed from the charger's OUT rail (battery, or 4.4 V when charging).",
     "MCU and radio": "RAK3172 with RUI3. RF pin -> 0R / pi-pads -> SMA. VBAT/2 on PB3 (ADC). PA8 switches the sensor rail.",
     "Sensor power and connector": "Everything outside the enclosure runs from +3V3_SW, which is off while the node sleeps.",

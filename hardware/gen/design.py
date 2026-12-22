@@ -60,7 +60,7 @@ P("U4", "RAK3172-9-SM-NI", "trashsense:RAK3172", "RF_Module:RAK3172", 24.5, 21.7
     17: "GND", 18: "GND", 19: "SENS_EN", 20: "PGOOD_N", 21: "BOOT0", 22: "NRST",
     23: "GND", 24: "+3V3", 25: "AUX2", 28: "GND", 31: "AUX1", 32: "VBAT_SENSE"},
   "MCU and radio", "RAKwireless", "RAK3172-9-SM-NI",
-  "LoRaWAN module, STM32WLE5CC, US915/AU915/AS923, FCC/ISED certified, RF on pin 12 (confirm no-IPEX variant on JLCPCB C18548052 before ordering)")
+  "LoRaWAN module, STM32WLE5CC, US915/AU915/AS923, FCC/ISED certified, RF on pin 12 (RAK order code 306041 no-IPEX; confirm 306041/no-IPEX on JLCPCB C18548052, not C19723905 -SM-I; DigiKey 4735-RAK3172-9-SM-NICT-ND)")
 P("J9", "SMA", "Connector:Conn_Coaxial", "Connector_Coaxial:SMA_Amphenol_132291-12_Vertical",
   6.0, 27.0, 0, {1: "RF_ANT", 2: "GND"}, "MCU and radio", "Amphenol RF", "132291-12",
   "SMA jack, straight, bulkhead rear-mount, PCB through-hole, 50 ohm", side="B")
@@ -116,7 +116,7 @@ P("J8", "AUX", "Connector_Generic:Conn_01x04", HDR % 4, 33.5, 2.6, 90,
 P("U3", "TPS22917DBVR", "Power_Management:TPS22917DBV", SOT236, 46.0, 10.0, 0,
   {1: "+3V3", 2: "GND", 3: "SENS_EN", 4: "CT", 5: "QOD", 6: "+3V3_SW"},
   "Sensor power and connector", "Texas Instruments", "TPS22917DBVR",
-  "Load switch 1-5.5 V 2 A, 10 nA off, SOT-23-6 (alt: TPS22917DBVT)")
+  "Load switch 1-5.5 V 2 A, 10 nA off, SOT-23-6 (alt: TPS22917DBVT / LCSC C2680344)")
 R("R20", "100R", 49.75, 10.35, 0, "QOD", "+3V3_SW", "Sensor power and connector", "RC0603FR-07100RL")
 R("R12", "100k", 42.4, 11.9, 0, "GND", "SENS_EN", "Sensor power and connector", "RC0603FR-07100KL")
 C("C12", "1n", C0603, 49.6, 12.0, 0, "CT", "GND", "Sensor power and connector",
@@ -144,10 +144,10 @@ P("J1", "USB-C", "Connector:USB_C_Receptacle_PowerOnly_6P",
   "Power input", "GCT", "USB4125-GF-A", "USB Type-C receptacle, power only, 6 pin")
 R("R1", "5k1", 56.2, 33.9, 0, "GND", "CC1", "Power input", "RC0603FR-075K1L")
 R("R2", "5k1", 56.2, 32.1, 0, "GND", "CC2", "Power input", "RC0603FR-075K1L")
-P("D1", "MBR0520L", "Device:D_Schottky", SOD123, 50.9, 20.9, 0, {1: "VIN_CHG", 2: "VBUS"},
-  "Power input", "onsemi", "MBR0520LT1G", "Schottky 20 V 0.5 A SOD-123 (USB input)")
-P("D2", "MBR0520L", "Device:D_Schottky", SOD123, 50.9, 18.3, 0, {1: "VIN_CHG", 2: "SOLAR_IN"},
-  "Power input", "onsemi", "MBR0520LT1G", "Schottky 20 V 0.5 A SOD-123 (solar input)")
+P("D1", "MBR120VLSFT1G", "Device:D_Schottky", SOD123, 50.9, 20.9, 0, {1: "VIN_CHG", 2: "VBUS"},
+  "Power input", "onsemi", "MBR120VLSFT1G", "Schottky 20 V 1 A low-Vf SOD-123FL (USB input)")
+P("D2", "MBR120VLSFT1G", "Device:D_Schottky", SOD123, 50.9, 18.3, 0, {1: "VIN_CHG", 2: "SOLAR_IN"},
+  "Power input", "onsemi", "MBR120VLSFT1G", "Schottky 20 V 1 A low-Vf SOD-123FL (solar input)")
 P("D3", "SMAJ9.0A", "Device:D_TVS", DSMA, 55.2, 20.25, 270, {1: "SOLAR_IN", 2: "GND"},
   "Power input", "Littelfuse", "SMAJ9.0A", "TVS 9 V 400 W unidirectional SMA (solar input)")
 
@@ -161,7 +161,7 @@ P("U1", "BQ24074RGTR", "Battery_Management:BQ24074RGT", QFN16, 46.05, 27.05, 0, 
 C("C1", "4u7", C0805, 48.5, 23.4, 0, "VIN_CHG", "GND", "Charger and power path",
   "Samsung", "CL21A475KAQNNNE", "Capacitor 4.7 uF 25 V X5R 0805")
 R("R6", "1k8", 44.2, 23.2, 90, "ISET", "GND", "Charger and power path", "RC0603FR-071K8L")
-R("R7", "0R", 45.9, 23.2, 90, "TMR", "GND", "Charger and power path", "RC0603JR-070RL")
+R("R7", "68k1", 45.9, 23.2, 90, "TMR", "GND", "Charger and power path", "RC0603FR-0768K1L")
 R("R5", "1k5", 50.2, 25.6, 0, "ILIM", "GND", "Charger and power path", "RC0603FR-071K5L")
 C("C2", "10u", C0805, 50.6, 27.5, 0, "VSYS", "GND", "Charger and power path",
   "Samsung", "CL21A106KOQNNNE", "Capacitor 10 uF 16 V X5R 0805")
@@ -172,18 +172,30 @@ P("D6", "AMBER", "Device:LED", LED0603, 51.2, 31.4, 0, {1: "CHG_N", 2: "CHG_A"},
 R("R8", "1k", 53.6, 29.6, 90, "CHG_A", "VSYS", "Charger and power path", "RC0603FR-071KL")
 R("R4", "200k", 44.4, 30.6, 0, "GND", "EN1", "Charger and power path", "RC0603FR-07200KL")
 R("R3", "100k", 44.4, 32.4, 180, "EN1", "VIN_CHG", "Charger and power path", "RC0603FR-07100KL")
-P("TH1", "10k NTC", "Device:Thermistor_NTC", R0603, 48.0, 38.6, 0, {1: "TS", 2: "GND"},
-  "Charger and power path", "Murata", "NCP18XH103F03RB", "NTC thermistor 10k B3380 0603 (battery temperature)")
+P("J2", "NTC", "Connector_Generic:Conn_01x02",
+  "Connector_JST:JST_ZH_B2B-ZR_1x02_P1.50mm_Vertical", 44.0, 16.0, 0, {1: "TS", 2: "GND"},
+  "Charger and power path", "JST", "B2B-ZR",
+  "JST ZH 2-pin, pack-coupled 10k NTC header (do not fit TH1 when used)")
+P("TH1", "10k NTC", "Device:Thermistor_NTC", R0603, 44.8, 20.1, 0, {1: "TS", 2: "GND"},
+  "Charger and power path", "TDK", "NTCG163JF103FT1",
+  "NTC thermistor 10k B3380 0603 (on-board fallback, DNP when J2 pack NTC used; alt: Murata NCU18XH103F60RB C440252)",
+  dnp=True)
 
 # -------------------------------------------------------------------- battery
 P("J3", "BATTERY", "Connector_Generic:Conn_01x02",
   "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical", 42.0, 36.2, 0,
   {1: "GND", 2: "BAT_P"}, "Battery", "JST", "B2B-PH-K-S",
   "JST PH 2-pin, 1S Li-ion pack with protection (pin 2 = +)")
-P("Q1", "DMG2305UX", "Transistor_FET:DMG2301L", SOT23, 48.6, 35.6, 180,
+P("Q1", "DMG2305UX", "Transistor_FET:DMG2301L", SOT23, 48.7, 34.3, 180,
   {1: "Q1_G", 2: "VBAT", 3: "BAT_P"}, "Battery", "Diodes Inc.", "DMG2305UX-7",
-  "P-MOSFET -20 V 4.2 A SOT-23 (reverse-battery protection)")
-R("R11", "10k", 52.4, 36.55, 0, "Q1_G", "GND", "Battery", "RC0603FR-0710KL")
+  "P-MOSFET -20 V 4.2 A SOT-23 (reverse-battery protection, driven by Q2)")
+R("R11", "4M7", 51.7, 34.0, 90, "VBAT", "Q1_G", "Battery", "RC0603FR-074M7L")
+C("C15", "100n", C0603, 53.5, 34.0, 90, "VBAT", "Q1_G", "Battery",
+  "Yageo", "CC0603KRX7R9BB104", "Capacitor 100 nF 50 V X7R 0603")
+P("Q2", "BSS138", "Transistor_FET:BSS138", SOT23, 52.4, 37.6, 0,
+  {1: "BAT_P", 2: "GND", 3: "Q1_G"}, "Battery", "onsemi", "BSS138LT1G",
+  "N-MOSFET 50 V 200 mA SOT-23 (pack-driven Q1 gate switch; alt: BSS138-7-F C40912)")
+R("R21", "10M", 48.4, 37.2, 0, "BAT_P", "GND", "Battery", "RC0603FR-0710ML")
 
 # ------------------------------------------------------------------ regulator
 P("U2", "MCP1700T-3302E/TT", "Regulator_Linear:MCP1700x-330xxTT", SOT23, 39.0, 16.5, 0,
@@ -209,10 +221,11 @@ PWR_FLAG_NETS = ["GND", "VIN_CHG", "BAT_P", "VBUS", "SOLAR_IN"]
 # Verified LCSC part numbers keyed by MPN. Blank/omitted entries are
 # through-hole connectors (J4, J6, J7, J8, J9) not carried under the exact MPN
 # on LCSC.
-# - TPS22917DBVR (C2681320): TPS22917DBVT is the 250-pc small-reel alternate
-#   (same SOT-23-6 IC) if DBVR is out of stock.
-# - RAK3172-9-SM-NI (C18548052): JLCPCB's attribute table currently says
-#   "IPEX interface"; confirm the no-IPEX (pin-12 RF) variant before ordering.
+# - TPS22917DBVR (C2681320): TPS22917DBVT (LCSC C2680344) is the 250-pc
+#   small-reel alternate (same SOT-23-6 IC) if DBVR is out of stock.
+# - RAK3172-9-SM-NI (C18548052): RAK order code 306041 (no-IPEX, RF on pin 12);
+#   confirm 306041 / no-IPEX on JLCPCB C18548052 (not C19723905 -SM-I) before
+#   ordering. DigiKey alternate: 4735-RAK3172-9-SM-NICT-ND.
 LCSC = {
     "CL21A475KAQNNNE": "C1779",
     "CL21A106KOQNNNE": "C1713",
@@ -220,39 +233,45 @@ LCSC = {
     "CC0603KRX7R9BB104": "C14663",
     "CL10A105KA8NNNC": "C5673",
     "CC0603KRX7R9BB102": "C100040",
-    "MBR0520LT1G": "C23848",
+    "MBR120VLSFT1G": "C223608",
     "SMAJ9.0A": "C151248",
     "LTST-C191KGKT": "C125098",
     "SP0502BAHTG": "C207261",
     "LTST-C191KFKT": "C160478",
     "USB4125-GF-A": "C5246813",      # LCSC lists USB4125-GF-A-0190 (same connector/footprint)
+    "B2B-ZR": "C20088552",           # JST ZH 2-pin vertical header (pack NTC)
     "B2B-PH-K-S": "C131337",         # LCSC lists B2B-PH-K-S(LF)(SN)
     "SM04B-SRSS-TB": "C160404",      # LCSC lists SM04B-SRSS-TB(LF)(SN)
     "DMG2305UX-7": "C150470",
+    "BSS138LT1G": "C82045",          # alt: BSS138-7-F (C40912)
     "RC0603FR-075K1L": "C105580",
     "RC0603FR-07100KL": "C14675",
     "RC0603FR-07200KL": "C105574",
     "RC0603FR-071K5L": "C114668",
     "RC0603FR-071K8L": "C185354",
+    "RC0603FR-0768K1L": "C245997",
     "RC0603JR-070RL": "C95177",
     "RC0603FR-071KL": "C22548",
     "RC0603FR-071ML": "C105578",
+    "RC0603FR-074M7L": "C123423",
+    "RC0603FR-0710ML": "C114606",
     "RC0603FR-0710KL": "C98220",
     "RC0603FR-07330RL": "C105881",
     "RC0603FR-074K7L": "C99782",
     "RC0603FR-07100RL": "C105588",
     "B3U-1000P": "C231329",
-    "NCP18XH103F03RB": "C13564",
+    "NTCG163JF103FT1": "C76589",     # DNP fallback NTC (alt: Murata NCU18XH103F60RB C440252)
     "BQ24074RGTR": "C54313",
     "MCP1700T-3302E/TT": "C39051",
-    "TPS22917DBVR": "C2681320",
-    "RAK3172-9-SM-NI": "C18548052",
+    "TPS22917DBVR": "C2681320",      # alt: TPS22917DBVT (C2680344)
+    "RAK3172-9-SM-NI": "C18548052",  # RAK order code 306041 (no-IPEX, not C19723905 -SM-I)
     "TMP1075DR": "C2878381",
 }
 
 # Things that are bought but not soldered to the board.
 OFF_BOARD = [
     ("Battery", "Adafruit", "354", "Li-ion pack 3.7 V 4400 mAh, 2x18650, protection PCB, JST-PH", 1),
+    ("Battery thermistor", "Murata", "NXFT15XH103FA2B100", "10k NTC B3380 100 mm flexible lead, tape to battery pack, terminate with JST ZHR-2 plug for J2", 1),
     ("Ultrasonic sensor", "DFRobot", "SEN0311", "A02YYUW waterproof ultrasonic sensor, UART, 3-450 cm, IP67", 1),
     ("Antenna", "TE Connectivity / Linx", "ANT-916-CW-HWR-SMA", "915 MHz half-wave whip, SMA male (ground-plane independent)", 1),
     ("Cable gland", "generic", "PG7", "PG7 nylon cable gland, 3-6.5 mm cable, with nut and seal", 1),

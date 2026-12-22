@@ -89,7 +89,7 @@ Output goes to `hardware/kicad/`. Generated reports (`drc.json`, `erc.rpt`, `net
 
 ## Design in one page
 
-Board: 66 × 40 mm, 2 layers, 1.6 mm, corner radius 2 mm. Origin top-left, x right, y down. 64 parts, 42 nets.
+Board: 66 × 40 mm, 2 layers, 1.6 mm, corner radius 2 mm. Origin top-left, x right, y down. 68 parts, 42 nets.
 
 | Block | Part | Why |
 |---|---|---|
@@ -97,10 +97,10 @@ Board: 66 × 40 mm, 2 layers, 1.6 mm, corner radius 2 mm. Origin top-left, x rig
 | Antenna | Amphenol **132291-12** vertical bulkhead SMA on the **bottom** side at (6.0, 27.0) | Passes down through the enclosure floor; nut and O-ring outside seal it and clamp the board. |
 | RF line | 1.2 mm trace, 0.2 mm gap to ground, about 51 Ω by the coplanar-waveguide formula; necks to 0.7 mm at the module pad. R19 0 Ω in series, C13/C14 unpopulated shunt pads. | |
 | Charger | TI **BQ24074** | Takes up to 10.5 V in, backs off when the input sags (works with a small panel), has a thermistor input. |
-| Charger settings | EN2 low, EN1 high through a 100k/200k divider from the input (so it draws nothing from the battery); ISET 1.8k = 494 mA; ILIM 1.5k; TMR to ground through R7 (safety timers off; remove R7 for defaults); ITERM open = 10 %. | From TI datasheet SLUS810N. |
-| Battery temperature | 10k NTC (TH1) on TS | Charging stops below about 0 °C and above about 50 °C. In summer the box may be too hot to charge during the day. |
-| Inputs | USB-C (5.1k on CC1/CC2) and solar, each through an MBR0520L Schottky; SMAJ9.0A TVS on the solar terminal | Panel must be a "6 V" type with open-circuit voltage at or below 9 V. |
-| Battery | JST-PH 2-pin (J3), Q1 P-FET reverse-polarity protection | Intended pack: Adafruit 354, 4400 mAh, 69 × 37 × 18 mm, has its own protection board. |
+| Charger settings | EN2 low, EN1 high through a 100k/200k divider from the input (so it draws nothing from the battery); ISET 1.8k = 494 mA; ILIM 1.5k; TMR to ground through R7 (68.1k = ~54.5 min precharge / ~9.08 h max charge, dynamically extended under VIN-DPM); ITERM open = 10 %. | From TI datasheet SLUS810N. |
+| Battery temperature | Pack-coupled 10k NTC (Murata NXFT15XH103FA2B100) on JST-ZH header J2; on-board 0603 TH1 (TDK NTCG163JF103FT1) left DNP as fallback | Charging stops below about 0 °C and above about 50 °C (103AT-2 curve). Do not fit TH1 when J2 is used; leaving J2 unplugged fails safe (charging disabled). |
+| Inputs | USB-C (5.1k on CC1/CC2) and solar, each through an MBR120VLSFT1G 1 A low-Vf Schottky; SMAJ9.0A TVS on the solar terminal | Panel must be a "6 V" type with open-circuit voltage at or below 9 V. |
+| Battery | JST-PH 2-pin (J3), Q1 P-FET + Q2 pack-driven N-FET (`BSS138LT1G`) + R11 (4.7M) / C15 (100n Miller clamp) / R21 (10M) reverse-polarity protection | Intended pack: Adafruit 354, 4400 mAh, 69 × 37 × 18 mm, has its own protection board. Blocks a reversed pack with or without USB/solar attached (a BMS-tripped 0 V pack must be woken externally). |
 | 3.3 V | Microchip **MCP1700T-3302E/TT** from the charger's OUT rail | 1.6 µA quiescent. |
 | Sensor rail | TI **TPS22917** load switch → `+3V3_SW` | Everything outside the box, the temperature sensor and the I2C pull-ups are off during sleep. |
 | Temperature | TI **TMP1075DR**, I2C address 0x48 | |
@@ -144,8 +144,8 @@ Checked against a primary source or a tool:
 
 - **A02YYUW wire colours** (red V+, black GND, yellow RX, white TX) and **frame format** (0xFF, high byte, low byte, checksum = low 8 bits of the sum; millimetres) are from memory. The colours are no longer on the silkscreen; it now prints the probe pin numbers (A02YYUW 1-4 = J4 6-3, from DFRobot's pin table) and J4's end positions 6 and 1.
 - **A02YYUW probe dimensions.** Not found. Measure with calipers before designing the probe clamp.
-- **Battery plug polarity.** J3 is pin 1 = minus, pin 2 = plus; JST-PH polarity is not standardised. Q1 only protects against a reversed plug when no USB or solar input is present; with an input present the charger can turn Q1 on (open blocker, see [docs/revA-review.md](docs/revA-review.md)). Check the pack with a multimeter.
-- **Part numbers not looked up on a distributor:** Phoenix 1984659 (6-way terminal), Amphenol 132291-12 and whether it ships with a nut, Linx ANT-916-CW-HWR-SMA antenna, the Yageo/Samsung/Lite-On passives and LEDs, Würth headers, Omron B3U-1000P, Littelfuse SP0502BAHTG and SMAJ9.0A, Diodes DMG2305UX-7, onsemi MBR0520LT1G, Murata NCP18XH103F03RB, GCT USB4125-GF-A.
+- **Battery plug polarity.** J3 is pin 1 = minus, pin 2 = plus; JST-PH polarity is not standardised. Q1+Q2+R11+C15+R21 blocks a reversed plug both with and without USB or solar input (see [docs/revA-review.md](docs/revA-review.md)), though a BMS-tripped 0 V pack must be woken externally. Still check the pack with a multimeter before connecting.
+- **Part numbers.** All SMT parts now have verified LCSC SKUs in `hardware/gen/design.py` (including upgraded `MBR120VLSFT1G`, `BSS138LT1G`, `B2B-ZR`, `NTCG163JF103FT1` DNP fallback, `RC0603FR-0768K1L`, and `TPS22917DBVT` alternate `C2680344`). Confirm RAK order code `306041` (no-IPEX, pin-12 RF) on JLCPCB `C18548052` (or DigiKey `4735-RAK3172-9-SM-NICT-ND`) before ordering. Through-hole connectors (`J4`, `J6`, `J7`, `J8`, `J9`) are sourced from DigiKey/Mouser.
 - **RF performance.** The 51 Ω figure is a formula result. Nothing has been simulated or measured.
 - **Battery life.** The estimate is about 2–2.5 mAh per day for the electronics at 15-minute readings (roughly 700–900 mAh a year), plus Li-ion self-discharge that could be several hundred mAh a year in heat. That fits a 4400 mAh pack with margin, but nothing has been measured.
 

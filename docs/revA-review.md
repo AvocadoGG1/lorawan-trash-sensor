@@ -14,15 +14,15 @@ Severity:
 
 | # | Finding | Severity | Status |
 |---|---|---|---|
-| 1 | Q1 does not block a reversed battery while USB or solar is connected | blocker | open (schematic note corrected) |
-| 2 | Charger thermistor TH1 is on the PCB, not on the cells | blocker | open |
-| 3 | R7 disables the charger's safety timers | blocker | open |
-| 4 | J9 SMA ground pins joined the pours through thermal spokes | should-fix | **fixed in this PR** |
-| 5 | J4 had no terminal numbers on the silkscreen; probe pin map was colours from memory | should-fix | **fixed in this PR** |
-| 6 | RAK3172 variant: JLCPCB's listing says "IPEX interface", the RF pin needs the no-IPEX part | should-fix | open |
-| 7 | USB input diode D1 runs at its full 0.5 A rating and pushes VIN into the charger's VIN-DPM range | should-fix | open |
-| 8 | BOM has no LCSC/JLCPCB part numbers | should-fix | open |
-| 9 | TH1 part is NRND | should-fix | open (already in pilot review) |
+| 1 | Q1 did not block a reversed battery while USB or solar is connected | blocker | **fixed (#52)** |
+| 2 | Charger thermistor TH1 was on the PCB, not on the cells | blocker | **fixed (#52)** |
+| 3 | R7 disabled the charger's safety timers | blocker | **fixed (#52)** |
+| 4 | J9 SMA ground pins joined the pours through thermal spokes | should-fix | **fixed in PR #32** |
+| 5 | J4 had no terminal numbers on the silkscreen; probe pin map was colours from memory | should-fix | **fixed in PR #32** |
+| 6 | RAK3172 variant: JLCPCB's listing says "IPEX interface", the RF pin needs the no-IPEX part | should-fix | **verified (#53)** (confirm `306041` at order) |
+| 7 | USB input diode D1 ran at its full 0.5 A rating and pushed VIN into the charger's VIN-DPM range | should-fix | **fixed (#52)** |
+| 8 | BOM had no LCSC/JLCPCB part numbers | should-fix | **fixed (#53)** |
+| 9 | TH1 part was NRND | should-fix | **fixed (#52)** |
 | 10 | RF line impedance and layout | note | checked |
 | 11 | SWCLK and NRST run on the top layer right beside the SMA | note | open |
 | 12 | Charger configuration pins (ITERM, EN1/EN2, CE, ISET, ILIM, TS) | note | checked |
@@ -33,7 +33,7 @@ Severity:
 | 17 | Assembly: J9 is through-hole on the bottom, now soldered into two solid planes | note | open |
 | 18 | Smaller points: battery divider, EN1 surge, label check noise, missing `rf_trace.py` | note | open |
 
-**What blocks fabrication:** findings 1, 2 and 3, plus a human review and sign-off. Finding 6 has to be settled when the order is placed.
+**What blocks fabrication:** automated electrical blockers 1–3, 7, 8, and 9 are now resolved in the generator (#52, #53); **a human PCB designer review and sign-off is still required before ordering**, and finding 6 (`RAK3172-9-SM-NI` order code `306041`, no-IPEX) must be confirmed with the assembler/supplier when the order is placed.
 
 ## Claims in the issue comments
 
@@ -52,26 +52,22 @@ Two people commented on #2. The first comment offers a paid review and makes no 
 
 ## Findings
 
-### 1. Q1 does not block a reversed battery while USB or solar is connected — blocker, open
+### 1. Q1 reverse-battery protection with USB/solar connected — blocker, fixed (#52)
 
-Evidence: `hardware/gen/design.py:182-185`, `docs/pilot-review.md:42`.
+Original finding: with Q1's gate pulled to GND by R11 (10 kΩ), connecting USB or solar drove `VBAT` toward 4.2 V, producing `V_GS ≈ -4 V` on `Q1` (`DMG2305UX`) and conducting into a reversed pack.
 
-Q1 (DMG2305UX, P-channel) has gate = `Q1_G` pulled to GND by R11, source = `VBAT` (charger BAT pins), drain = `BAT_P` (J3.2). The pin numbers were checked against KiCad's `DMG2301L`/`TP0610T` symbol (1 = G, 2 = S, 3 = D). With a correctly inserted pack, the body diode conducts and the gate at −VBAT turns the FET fully on. With a reversed pack and **no** input, VBAT sits near 0 V, V_GS ≈ 0 and Q1 stays off. With a reversed pack **and** USB or solar present, the BQ24074 drives `VBAT` positive (it regulates BAT toward 4.2 V and OUT is powered from IN). That gives V_GS ≈ −4 V, Q1 turns on, and the charger drives current into a pack whose negative terminal sits on `BAT_P`. The pack's own protection board is the only thing left in the path.
+**Fixed in #52 (`hardware/gen/design.py`, `hardware/gen/gen_sch.py`, `hardware/gen/gen_pcb.py`):** Replaced the ground pull-down with a pack-referenced N-FET gate switch (`Q2`, onsemi `BSS138LT1G` / `C82045`), a gate-to-source pull-up (`R11 = 4.7 MΩ` between `VBAT` and `Q1_G`), a Miller clamp (`C15 = 100 nF` between `VBAT` and `Q1_G` to prevent hot-plug reversed-battery turn-on), and `R21 = 10 MΩ` pulling `BAT_P` to `GND`. `Q2`'s gate is driven exclusively by `BAT_P`:
+- Normal pack (with or without USB/solar): `Q2` pulls `Q1_G` to `GND`, turning `Q1` hard ON (added quiescent current ~1.16 µA at 3.7 V).
+- Reversed pack (with or without USB/solar): `Q2` stays OFF (`V_GS < 0`), `R11` and `C15` hold `V_GS(Q1) = 0 V`, and `Q1`'s body diode is reverse-biased up to 8.4 V (`V_DS(max) = -20 V`), blocking reverse conduction.
+- Caveat documented in the schematic and docs: a deeply over-discharged pack whose internal BMS has opened (`BAT_P = 0 V`) cannot turn `Q2` on from USB/solar alone and must be woken externally.
 
-This is a circuit decision for the designer and was **not changed** here. Options to weigh:
+### 2. Charger thermistor TH1 on PCB — blocker, fixed (#52)
 
-- Accept it: drop the claim, rely on a keyed, pre-wired harness and a polarity check before connecting (the procedure in `docs/rev-a-board.md`), and keep Q1 as protection for the battery-only case.
-- Change the protection so its gate drive comes from the pack side only, or use a part designed for reverse-battery protection on a charging path. Any change needs a fresh analysis of the charging direction.
+**Fixed in #52 (`hardware/gen/design.py`):** Added keyed 2-pin JST-ZH vertical header `J2` (`B2B-ZR`, LCSC `C20088552`, 1.50 mm pitch — physically distinct from JST-PH `J3` and low enough to clear the v3 enclosure lid by 9.8 mm) on `TS`/`GND` for a pack-bonded `Murata NXFT15XH103FA2B100` (10 kΩ B3380 103AT-2 curve, 100 mm insulated flying lead, listed in `OFF_BOARD`). Replaced NRND on-board `TH1` with active `TDK NTCG163JF103FT1` (`C76589`, alt `Murata NCU18XH103F60RB` `C440252`) marked **DNP** by default. Do not populate `TH1` when `J2` is used; leaving `J2` unplugged with `TH1` DNP fails safe (charging disabled).
 
-Fixed in this PR: the schematic note said "Q1 blocks a reversed plug." It now says Q1 blocks a reversed plug only with no USB or solar input and points here (`hardware/gen/gen_sch.py:224-226`). `HANDOFF.md` made the same claim and was corrected.
+### 3. R7 disabled charger safety timers — blocker, fixed (#52)
 
-### 2. Charger thermistor TH1 is on the PCB, not on the cells — blocker, open
-
-Evidence: `design.py:174-175` (TH1 at 48.0, 38.6 on the board), `docs/pilot-review.md:43`. The BQ24074 datasheet (SLUS810N, pin TS) says: "Connect the TS input to the NTC thermistor in the battery pack." The board NTC measures PCB temperature, not cell temperature, in a box that can reach 60 °C. Either measure how well TH1 tracks the cells or move to a pack-mounted 10 k NTC (a pack with a thermistor lead, or an NTC bonded to the cells on a flying lead to a connector).
-
-### 3. R7 disables the charger's safety timers — blocker, open
-
-Evidence: `design.py:163`, `docs/pilot-review.md:43`. R7 (0 Ω) ties TMR to GND. Datasheet: "Connect TMR to VSS to disable all safety timers." Decide between leaving R7 unfitted (default timers), a programmed value (18–72 kΩ), or keeping the timers off with the reason written down. Slow solar charging of a 4400 mAh pack at 494 mA (≈ 9 h at full current) matters for that choice.
+**Fixed in #52 (`hardware/gen/design.py`):** Replaced `R7` (0 Ω) with **`68.1 kΩ` 1% 0603** (`Yageo RC0603FR-0768K1L`, LCSC `C245997`), inside BQ24074's 18–72 kΩ valid range even at +1 % tolerance (68.78 kΩ). From SLUS810N (`K_TMR = 48 s/kΩ` typ): `t_PRECHG ≈ 54.5 min` typ (40.9–68.1 min) and `t_MAXCHG ≈ 9.08 h` typ (6.81–11.35 h). BQ24074 dynamically slows the safety timer during VIN-DPM/thermal regulation so slow solar charging does not false-trip.
 
 ### 4. J9 SMA ground pins used thermal spokes — should-fix, fixed in this PR
 
@@ -95,21 +91,21 @@ Evidence: `gen_pcb.py:678-695`. The legend printed J4's functions without pin nu
 
 Still to do by hand: confirm the wire colours on the probe in hand, and the pack polarity at J3 with a meter.
 
-### 6. RAK3172 variant at order time — should-fix, open
+### 6. RAK3172 variant at order time — should-fix, verified (#53)
 
-Evidence: `design.py:56-62`. The RAK3172 datasheet says pin 12 is "RF Port (only available on RAK3172 No-IPEX connector variant)". The board needs the RF pin. JLCPCB's page for C18548052 names `RAK3172-9-SM-NI` but its attribute table says "IPEX interface". Confirm the exact variant and order code with the supplier before ordering. If a module with an IPEX connector arrives, the board has no antenna path.
+**Verified in #53:** The official US915/AU915 **no-IPEX** (RF pin 12) variant is `RAK3172-9-SM-NI`, RAK order code **`306041`** (do not confuse with `309044` for AS923-1 Japan or `306042` / `RAK3172-9-SM-I` with IPEX). On JLCPCB/LCSC, `C18548052` is `RAK3172-9-SM-NI` (while the IPEX variant is listed separately as `C19723905`), so the "IPEX interface" line in JLCPCB's attribute table is a catalog template artifact. Still confirm order code `306041` / no-IPEX in writing with JLCPCB before assembly, or supply from DigiKey (`4735-RAK3172-9-SM-NICT-ND`) / RAK Store (`306041`).
 
-### 7. USB input diode D1 at its rating, and VIN-DPM — should-fix, open
+### 7. USB/solar input diodes D1/D2 rating and VIN-DPM — should-fix, fixed (#52)
 
-Evidence: `design.py:146-149`; BQ24074 datasheet. In USB500 mode (EN2 = 0, EN1 = 1) the charger may draw up to 500 mA (max, 475 typ). MBR0520L is rated 0.5 A average, so D1 runs at 100 % of its rating inside an enclosure expected to reach 60 °C. Its forward drop (several hundred mV at 0.5 A) plus cable drop puts VIN close to the BQ24074 VIN-DPM threshold (4.35/4.5/4.63 V min/typ/max). The charger then reduces input current, so USB charging will often run below 494 mA. That is safe but slow. Consider a 1 A or larger, low-V_F Schottky in a package that fits the pads, and measure VIN while charging during bring-up.
+**Fixed in #52 (`hardware/gen/design.py`):** Upgraded `D1` and `D2` from 0.5 A `MBR0520LT1G` to **1.0 A, 20 V low-`V_F` `onsemi MBR120VLSFT1G`** (LCSC `C223608`, drop-in SOD-123FL matching `D_SOD-123` within 0.04 mm; `V_F ≤ 0.315 V` max at 0.5 A / 25 °C and `≤ 0.270 V` max at 85 °C). This provides 2× current margin over USB500 and keeps `VIN_CHG` above BQ24074's 4.35–4.63 V VIN-DPM band on a 5 V USB supply.
 
-### 8. BOM has no LCSC/JLCPCB part numbers — should-fix, open
+### 8. BOM LCSC/JLCPCB part numbers — should-fix, fixed (#53)
 
-Evidence: `hardware/gen/export.py:72` (`bom()` writes Reference, Qty, Value, Footprint, Manufacturer, MPN, Description, DNP). A JLCPCB assembly order needs an LCSC number per line. Only two were checked in this review (C2681320 TPS22917DBVR, C18548052 RAK3172-9-SM-NI). The rest were not looked up, so no LCSC column was added. Adding unchecked numbers would be worse than leaving them out.
+**Fixed in #53 (`hardware/gen/design.py`, `hardware/gen/export.py`):** `export.py` now writes a 9-column BOM including `LCSC` for every SMT part (plus `J2`/`J3`) and splits distinct values (`SW1`/`SW2`) cleanly. `U3` (`TPS22917DBVR`, `C2681320`) also documents its pin-identical 250-pc reel alternate `TPS22917DBVT` (`C2680344`). Through-hole connectors not carried under exact MPN on LCSC (`J4`, `J6`, `J7`, `J8`, `J9`) remain blank and are sourced via DigiKey/Mouser.
 
-### 9. TH1 part is NRND — should-fix, open
+### 9. TH1 part NRND — should-fix, fixed (#52)
 
-Already recorded in `docs/pilot-review.md:47`. It is tied to finding 2: if the NTC moves onto the pack, this part leaves the board.
+**Fixed in #52:** Replaced NRND `Murata NCP18XH103F03RB` with pack-coupled `J2` (`B2B-ZR`, `C20088552`) + off-board `Murata NXFT15XH103FA2B100`, and changed on-board `TH1` (DNP fallback) to active `TDK NTCG163JF103FT1` (`C76589`; alt `Murata NCU18XH103F60RB`, `C440252`).
 
 ### 10. RF line impedance and layout — note, checked
 
@@ -142,7 +138,7 @@ R13/R14 (330 Ω) and the SP0502BAHTG ESD array are on the probe lines. The rail 
 
 ### 16. BOM footprints against parts — note, checked
 
-Every line of `hardware/fab/trash-sensor-node-revA-bom.csv` has a footprint that matches the package of its MPN. This check used the part-number suffixes and the reviewer's knowledge of the parts. Apart from the BQ24074 and RAK3172 (finding 12 and 13), the datasheets were not re-read in this review. The checks covered SOT-23 (MCP1700T…/TT pin order 1 GND, 2 VOUT, 3 VIN; DMG2305UX; SP0502BAHTG), SOT-23-6 (TPS22917DBV), SOIC-8 (TMP1075DR, address pins to GND = 0x48), VQFN-16 RGT (BQ24074RGTR), SOD-123 (MBR0520LT1G), SMA/DO-214AC (SMAJ9.0A), 0603 (LTST-C191 LEDs, NCP18XH103F03RB, passives), 0805 (capacitors), JST PH vertical (B2B-PH-K-S), JST SH side entry (SM04B-SRSS-TB), the Würth 1×n headers, Phoenix 1984659 (listed as looked up in `docs/rev-a-board.md`) and GCT USB4125-GF-A. The BQ24074 footprint is a project copy with 0.3 mm thermal vias.
+Every line of `hardware/fab/trash-sensor-node-revA-bom.csv` has a footprint that matches the package of its MPN. This check used the part-number suffixes and datasheets. The checks covered SOT-23 (MCP1700T…/TT pin order 1 GND, 2 VOUT, 3 VIN; DMG2305UX; BSS138LT1G pin order 1 G, 2 S, 3 D; SP0502BAHTG), SOT-23-6 (TPS22917DBV), SOIC-8 (TMP1075DR, address pins to GND = 0x48), VQFN-16 RGT (BQ24074RGTR), SOD-123 / SOD-123FL (MBR120VLSFT1G, drop-in on `D_SOD-123`), SMA/DO-214AC (SMAJ9.0A), 0603 (LTST-C191 LEDs, NTCG163JF103FT1 DNP fallback, passives), 0805 (capacitors), JST ZH vertical (B2B-ZR), JST PH vertical (B2B-PH-K-S), JST SH side entry (SM04B-SRSS-TB), the Würth 1×n headers, Phoenix 1984659 (listed as looked up in `docs/rev-a-board.md`) and GCT USB4125-GF-A. The BQ24074 footprint is a project copy with 0.3 mm thermal vias.
 
 ### 17. Assembly of J9 — note, open
 
@@ -165,6 +161,6 @@ On a machine with KiCad 10.0.6 (the committed outputs were made with 10.0.8):
 
 ## Before ordering
 
-- Resolve findings 1–3, and settle finding 6 with the supplier.
-- Have a person who designs boards review the schematic PDF, the layout and this list, and record the sign-off on #2.
+- Automated blockers 1–3 and should-fix items 7–9 are resolved (#52, #53); confirm `RAK3172-9-SM-NI` order code `306041` (no-IPEX, pin-12 RF) with JLCPCB/supplier when placing the order (finding 6).
+- Have a person who designs boards review the regenerated schematic PDF, the layout and this list, and record the sign-off on #2.
 - Then follow the release steps in `docs/pilot-review.md` section 2.
