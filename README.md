@@ -30,8 +30,9 @@
 6. [Run the tests](#run-the-tests)
 7. [Docs](#docs)
 8. [Contributing](#contributing)
-9. [Contact](#contact)
-10. [Acknowledgments](#acknowledgments)
+9. [License](#license)
+10. [Contact](#contact)
+11. [Acknowledgments](#acknowledgments)
 
 </details>
 
@@ -171,6 +172,20 @@ To change something:
 4. Open a pull request into `main`
 
 To change the board, edit `hardware/gen/design.py`, never the KiCad files. They are generated from it.
+
+By opening a pull request, you agree to license your contribution under the [project's licenses](LICENSE.md).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## License
+
+| Part | License |
+| --- | --- |
+| Code | [MIT](LICENSES/MIT.txt) |
+| Board and enclosure designs | [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt) |
+| Docs, pictures and videos | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
+
+The RecyKOOL name and bee artwork, the photos of the original sensor and the KiCad library parts are not covered by these. [LICENSE.md](LICENSE.md) says which license applies to each file and lists the exceptions.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
