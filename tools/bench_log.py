@@ -37,6 +37,7 @@ import statistics
 import sys
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 # Speed of sound in air, m/s, the same linear formula as the rev A firmware.
 SOUND_C0 = 331.3
@@ -445,7 +446,7 @@ def plot_temp(inside, ambient, limit_c, output):
 def load_history(database, device=None):
     """Read uplinks from the listener's SQLite history (server/history.py).
     Returns (device, [(utc datetime, decoded dict)])."""
-    with closing(sqlite3.connect(f"file:{database}?mode=ro", uri=True)) as db:
+    with closing(sqlite3.connect(f"{Path(database).resolve().as_uri()}?mode=ro", uri=True)) as db:
         devices = [d for (d,) in db.execute("SELECT DISTINCT device FROM readings ORDER BY device")]
         if not devices:
             raise ValueError("history has no readings")

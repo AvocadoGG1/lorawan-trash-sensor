@@ -242,6 +242,17 @@ class PilotTests(unittest.TestCase):
         base.update(flags)
         return base
 
+    def test_history_path_with_uri_characters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("w#1", "50%25"):
+                with self.subTest(folder=name):
+                    folder = Path(tmp, name)
+                    folder.mkdir()
+                    path = self.make_history(folder, [(0, self.data())])
+                    self.assertEqual(len(bench_log.load_history(path)[1]), 1)
+            # The read-only flag must survive, so no stray "w" file appears.
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["50%25", "w#1"])
+
     def test_summary_counts_missed_uplinks_by_firmware_interval(self):
         readings = [(0, self.data()), (15, self.data()), (45, self.data()),     # one missed
                     (60, self.data(fill=85)), (65, self.data(fill=90)),         # 5-minute mode
