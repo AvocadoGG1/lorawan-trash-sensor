@@ -3,6 +3,7 @@ import io
 import json
 import os
 import socket
+import socketserver
 import sqlite3
 import subprocess
 import sys
@@ -175,6 +176,41 @@ class ListenerTests(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_bad_webhook_reply_or_url_is_logged_and_does_not_stop_the_listener(self):
+        connections = []
+
+        class NotHttp(socketserver.BaseRequestHandler):
+            def handle(self):
+                self.request.recv(65536)
+                connections.append(1)
+                self.request.sendall(b"this is not HTTP\r\n\r\n")
+
+        samples = sorted(str(path) for path in (FIXTURES / "pilot").glob("*.json"))
+        with socketserver.TCPServer(("127.0.0.1", 0), NotHttp) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                for webhook in (
+                    f"http://127.0.0.1:{server.server_address[1]}/secret-token",
+                    "http://127.0.0.1:80a80/secret-token",
+                    "http://127.0.0.1:99999/secret-token",
+                    "http://127.0.0.1/secret-token with spaces",
+                    "http://user:secret-token@127.0.0.1/",
+                ):
+                    with self.subTest(webhook=webhook):
+                        result = subprocess.run(
+                            [sys.executable, str(LISTENER), "--source", "chirpstack", "--replay", *samples,
+                             "--as-of", "2026-11-27T15:30:00Z"],
+                            capture_output=True, text=True, env={**os.environ, "ALERT_WEBHOOK_URL": webhook},
+                        )
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertIn("MISSING REPORTS", result.stdout)
+                        self.assertEqual(result.stderr.count("Alert webhook failed"), 3, result.stderr)
+                        self.assertNotIn("secret-token", result.stderr)
+            finally:
+                server.shutdown()
+        # A junk reply is retried like a dropped connection: 3 alerts x 3 attempts.
+        self.assertEqual(len(connections), 9)
 
     def test_webhook_rejects_non_http_urls(self):
         with self.assertRaises(ValueError):

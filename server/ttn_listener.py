@@ -1,6 +1,7 @@
 """Print live MQTT or HTTP uplinks, or replay saved JSON uplinks from disk."""
 
 import argparse
+import http.client
 import json
 import math
 import os
@@ -200,7 +201,10 @@ def post_alert(url, alert, timeout=10, attempts=3, backoff=0.5):
             print(f"Alert webhook attempt {attempt}/{attempts} failed (HTTP {error.code}); retrying",
                   file=sys.stderr)
             error.close()
-        except OSError as error:
+        except (http.client.InvalidURL, OverflowError):
+            # The original message can quote a password or token from the URL.
+            raise ValueError("ALERT_WEBHOOK_URL is not a valid URL; check the host, port and path") from None
+        except (OSError, http.client.HTTPException) as error:
             if attempt == attempts:
                 raise
             print(f"Alert webhook attempt {attempt}/{attempts} failed ({error}); retrying",
@@ -369,7 +373,7 @@ def main(argv=None):
             if webhook:
                 try:
                     post_alert(webhook, alert)
-                except (ValueError, OSError) as error:
+                except (ValueError, OSError, http.client.HTTPException) as error:
                     print(f"Alert webhook failed: {error}", file=sys.stderr)
 
     def tick(now):
