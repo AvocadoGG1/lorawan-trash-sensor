@@ -38,7 +38,7 @@
 
 | Check | Pass |
 |---|---|
-| Print | No warping gap over 0.5 mm on the rim. Wall, floor and lid within ±0.3 mm of the model (3.2, 3.0, 3.0 mm). |
+| Print | No warping gap over 0.5 mm on the rim. Wall, floor and lid within ±0.3 mm of the model (5.6, 3.0, 3.6 mm). Measure the wall away from the gland, where a recess thins it to 3.2 mm. |
 | Board stand-in | All four screws go in without bending the board. Holes within about 0.3 mm. Service access to J4, J6, J7 and USB-C with the lid off. |
 | SMA | The nut engages fully and compresses the O-ring. At least 3 full threads free outside the nut for the antenna. |
 | Gland | Seats flat and seals on the measured cable diameter. The nut can be turned in place. |
@@ -61,7 +61,7 @@ Probe: SKU, shape, photo link:
 | Probe grip diameter / straight length (round) | 22.0 / 14 | | |
 | Probe cable outer diameter | 3–6.5 (PG7 range) | | |
 | Box outside length × width | | | |
-| Wall / floor / lid thickness | 3.2 / 3.0 / 3.0 | | |
+| Wall / floor / lid thickness | 5.6 / 3.0 / 3.6 | | |
 | Gland hole | 12.7 | | |
 | SMA hole | 6.6 | | |
 | Standoff centres: top-left to top-right / top-left to bottom-left / bottom-left to bottom-right | 43.5 / 33.0 / 32.5 | | |
