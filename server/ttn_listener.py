@@ -398,7 +398,7 @@ def main(argv=None):
             return
         # Without --db, alert state lives in memory and is lost on exit.
         history = History(args.db or ":memory:", args.full_threshold, args.missing_minutes,
-                          args.missing_factor, classify_lid=args.classify_lid)
+                          args.missing_factor)
         if args.replay:
             for path in args.replay:
                 process(_loads_json(path.read_text(encoding="utf-8")))

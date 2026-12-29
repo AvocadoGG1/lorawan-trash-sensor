@@ -300,9 +300,8 @@ def sprop(name, value, x, y, hide=True, just="left"):
 def emit_symbol(it, out):
     p = it.part
     x, y = it.x, it.y
-    is_power = p["sym"].startswith("power:")
     node = ["symbol", ["lib_id", q(p["sym"])], ["at", n(x), n(y), "0"], ["unit", "1"],
-            ["exclude_from_sim", "no"], ["in_bom", "yes" if p["bom"] and not is_power else "no"],
+            ["exclude_from_sim", "no"], ["in_bom", "yes" if p["bom"] else "no"],
             ["on_board", "yes"], ["dnp", "yes" if p["dnp"] else "no"],
             ["uuid", q(uid("sym", p["ref"]))]]
     if it.two_pin_vertical:
@@ -314,7 +313,7 @@ def emit_symbol(it, out):
         vy = ry + 2.3
     else:
         rx, ry, vx, vy = x + 3.5, y - 1.0, x + 3.5, y + 1.3
-    node.append(sprop("Reference", p["ref"], rx, ry, hide=is_power))
+    node.append(sprop("Reference", p["ref"], rx, ry, hide=False))
     node.append(sprop("Value", p["value"], vx, vy, hide=False))
     node.append(sprop("Footprint", p["fp"], x, y))
     node.append(sprop("Datasheet", "", x, y))
@@ -417,9 +416,6 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "trashsense.kicad_sym"), "w", encoding="utf8", newline="\n") as f:
         f.write(custom_lib_text() + "\n")
-    with open(os.path.join(OUT_DIR, "sym-lib-table"), "w", encoding="utf8", newline="\n") as f:
-        f.write('(sym_lib_table\n\t(version 7)\n\t(lib (name "trashsense")(type "KiCad")'
-                '(uri "${KIPRJMOD}/trashsense.kicad_sym")(options "")(descr "Project symbols"))\n)\n')
     path = os.path.join(OUT_DIR, D.PROJECT + ".kicad_sch")
     with open(path, "w", encoding="utf8", newline="\n") as f:
         f.write(dump(build()) + "\n")

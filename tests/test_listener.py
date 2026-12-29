@@ -723,7 +723,7 @@ class ReliabilityAndClassifierTests(unittest.TestCase):
             finally:
                 history.close()
 
-    def test_migrated_db_with_null_missing_after_computes_from_readings(self):
+    def test_migrated_db_computes_missing_after_from_readings(self):
         start = parse_uplink("chirpstack", fixture("chirpstack")).timestamp
         with tempfile.TemporaryDirectory() as directory:
             db_path = Path(directory) / "migrated.db"
@@ -751,10 +751,6 @@ class ReliabilityAndClassifierTests(unittest.TestCase):
 
             history = History(db_path, 80, 150, missing_factor=2.5)
             try:
-                cached = history.db.execute(
-                    "SELECT missing_after_s FROM device_state WHERE device='dev-1'"
-                ).fetchone()[0]
-                self.assertIsNone(cached)
                 self.assertEqual(history.check_missing(last + timedelta(minutes=250)), [])
                 self.assertEqual(history.check_missing(last + timedelta(minutes=599)), [])
                 self.assertEqual(len(history.check_missing(last + timedelta(minutes=600))), 1)

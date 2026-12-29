@@ -90,10 +90,6 @@ module stub_antenna() color(c_dark) translate([sma[0], sma[1], -5]) {
   translate([0, 0, -58]) sphere(d = 10);
 }
 
-module hcsr04() {          // face down, origin at the centre of the front face
-  color([0.14, 0.31, 0.58]) cube([20, 45, 1.6], center = false, $fn = 8);
-}
-
 module sensor() {          // HC-SR04 in its holder; z = 0 is the box underside
   f = -hcsr04_face_below_clamp();
   color(c_mount) translate([probe_x, probe_y, f]) hcsr04_holder();

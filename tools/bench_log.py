@@ -1,6 +1,6 @@
 """Summarize serial and logger CSV files from the hardware test procedures.
 
-Three jobs, one per subcommand:
+Four jobs, one per subcommand:
 
   frames    A02YYUW probe capture (from firmware/BenchTestRAK3172 or
             tools/a02_capture.py): frame count, checksum failures, distance
@@ -28,7 +28,6 @@ Standard library only, except --plot, which needs matplotlib.
 
 import argparse
 import csv
-import io
 import json
 import math
 import re
@@ -113,8 +112,6 @@ def _column(header, wanted, guesses, what):
 
 # ------------------------------------------------------------------ frames ----
 
-FRAME_COLUMNS = ("ms", "raw_hex", "checksum_ok", "dist_mm", "board_c", "comp_mm")
-
 
 def parse_frame_hex(raw_hex):
     """Decode one 4-byte A02YYUW frame written as hex ("FF 03 E8 EA" or
@@ -129,8 +126,7 @@ def parse_frame_hex(raw_hex):
 def summarize_frames(text):
     header, rows = read_table(text)
     lower = [h.lower() for h in header]
-    missing = [c for c in ("raw_hex",) if c not in lower]
-    if missing:
+    if "raw_hex" not in lower:
         raise ValueError(f"probe capture needs a raw_hex column, got {header}")
     i_raw = lower.index("raw_hex")
     i_comp = lower.index("comp_mm") if "comp_mm" in lower else None
@@ -546,7 +542,7 @@ def format_pilot(device, s):
 def export_history(readings, path):
     fields = ("distance_mm", "fill_percent", "battery_v", "temperature_c", "lid_closed", "no_echo",
               "low_battery", "external_power")
-    with io.open(path, "w", encoding="utf-8", newline="") as f:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(("time",) + fields)
         for t, d in readings:
@@ -556,7 +552,7 @@ def export_history(readings, path):
 # --------------------------------------------------------------------- CLI ----
 
 def _read(path):
-    with io.open(path, encoding="utf-8-sig", errors="replace") as f:
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
         return f.read()
 
 

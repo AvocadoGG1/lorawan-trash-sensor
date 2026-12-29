@@ -15,7 +15,7 @@ else:
 # Columns added after the first release; ALTER TABLE adds them to older files.
 MIGRATIONS = {
     "readings": (("name", "TEXT"), ("fcnt", "INTEGER")),
-    "device_state": (("name", "TEXT"), ("missing_after_s", "REAL")),
+    "device_state": (("name", "TEXT"),),
 }
 # Gaps between uplinks used to learn each sensor's reporting interval.
 INTERVAL_SAMPLES = 10
@@ -47,11 +47,10 @@ def migrate(db):
 class History:
     """Uplink history and alert state. Use path ":memory:" to keep state only while running."""
 
-    def __init__(self, path, full_threshold, missing_minutes, missing_factor=2.5, classify_lid=False):
+    def __init__(self, path, full_threshold, missing_minutes, missing_factor=2.5):
         self.full_threshold = full_threshold
         self.missing_floor = timedelta(minutes=missing_minutes)
         self.missing_factor = missing_factor
-        self.use_lid_classifier = classify_lid
         self.db = sqlite3.connect(path)
         self.db.execute("PRAGMA busy_timeout=5000")
         if str(path) != ":memory:":
@@ -88,7 +87,7 @@ class History:
             return self.missing_floor
         return max(self.missing_floor, timedelta(seconds=self.missing_factor * statistics.median(gaps)))
 
-    def classify_lid(self, reading, settings=None):
+    def classify_lid(self, reading):
         """Classify one lid-closed reading against earlier stored readings for the same device."""
         timestamp = reading.timestamp.astimezone(timezone.utc)
         current = lid_classifier.Reading.from_decoded(timestamp, reading.data)
@@ -102,9 +101,7 @@ class History:
             lid_classifier.Reading.from_decoded(datetime.fromisoformat(ts), json.loads(raw))
             for ts, raw in reversed(rows)
         ]
-        if settings is None:
-            return lid_classifier.classify(current, prior)
-        return lid_classifier.classify(current, prior, settings=settings)
+        return lid_classifier.classify(current, prior)
 
     def record(self, reading, lid_result=None):
         key = reading.source, reading.device
@@ -122,19 +119,12 @@ class History:
             ).rowcount
             if not inserted:
                 return []
-            missing_after = self.missing_after(*key).total_seconds()
             previous = self.db.execute(
                 "SELECT last_seen, full, low_battery FROM device_state WHERE source=? AND device=?", key
             ).fetchone()
             if previous and timestamp <= previous[0]:
-                self.db.execute(
-                    "UPDATE device_state SET missing_after_s=? WHERE source=? AND device=?",
-                    (missing_after, *key),
-                )
                 return []
             was_full, was_low = previous[1:] if previous else (False, False)
-            if data.get("lid_closed") and lid_result is None and self.use_lid_classifier:
-                lid_result = self.classify_lid(reading)
             full_to_lid = (
                 bool(data.get("lid_closed"))
                 and lid_result is not None
@@ -147,12 +137,12 @@ class History:
             low = data.get("low_battery", was_low)
             self.db.execute("""
                 INSERT INTO device_state
-                    (source, device, last_seen, full, low_battery, missing, name, missing_after_s)
-                VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+                    (source, device, last_seen, full, low_battery, missing, name)
+                VALUES (?, ?, ?, ?, ?, 0, ?)
                 ON CONFLICT (source, device) DO UPDATE SET last_seen=excluded.last_seen,
                     full=excluded.full, low_battery=excluded.low_battery, missing=0,
-                    name=excluded.name, missing_after_s=excluded.missing_after_s
-            """, (*key, timestamp, full, bool(low), reading.name, missing_after))
+                    name=excluded.name
+            """, (*key, timestamp, full, bool(low), reading.name))
             alerts = []
             if full and not was_full:
                 if full_to_lid:
