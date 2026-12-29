@@ -10,23 +10,24 @@ use <../../../enclosure/v3/hcsr04_holder.scad>
 scene = "finished";
 E = "../../../enclosure/v3/";
 
-out_x = 100.4;  out_y = 88.4;  box_h = 27;  lid_t = 3;  floor_t = 3;
-plate_z = 38;   plate_t = 4;   plate_x0 = -8;
-probe_x = 112.6; probe_y = 34;
-gland_y = 70;   gland_z = 15;
-leg_y1 = 103.4; leg_y0 = 98.4; mount_mid = 67.2;
-sma = [10.2, 17.2];
-boss_xy = [[20.2, 19.2], [20.2, 69.2], [80.2, 19.2], [80.2, 69.2]];
-lobes = [[-1.5, -1.5], [101.9, -1.5], [-1.5, 89.9], [101.9, 89.9]];
+out_x = 105.2;  out_y = 103.2;  box_h = 27;  lid_t = 3.6;  floor_t = 3;
+plate_z = 38.6; plate_t = 4;   plate_x0 = -8;
+probe_x = 117.4; probe_y = 36;
+gland_y = 78;   gland_z = 14;
+leg_y1 = 118.2; leg_y0 = 113.2; mount_mid = 69.6;
+sma = [12.6, 19.6];
+boss_xy = [[22.6, 23.6], [22.6, 79.6], [82.6, 23.6], [82.6, 79.6]];
+lobes = [[-0.8, -0.8], [106, -0.8], [-0.8, 104], [106, 104]];
+clamp_z = [20.6, -2.4];   // hose clamp slot centres in the pole mount
 pole_r = 38;
 pole_c = [mount_mid, leg_y1 + 1 + pole_r / sin(60)];
 
 // Kit parts. Sizes not measured: AB02S taken as 52 x 26 mm, the LiPo as
 // 60 x 35 x 9 mm.
-ab_x = 12;  ab_y = 11;  ab_l = 52;  ab_w = 26;
+ab_x = 14.4;  ab_y = 13.4;  ab_l = 52;  ab_w = 26;
 pin_len = 8.5;                         // header pins below the board
 ab_z = floor_t + pin_len;              // board underside, on a foam pad
-bat = [8, 46, floor_t];  bat_s = [60, 35, 9];
+bat = [10.4, 58.4, floor_t];  bat_s = [60, 35, 9];
 
 c_case = [0.87, 0.86, 0.83];
 c_mount = [0.80, 0.79, 0.76];
@@ -66,12 +67,12 @@ module wire(pts, c, d = 1.6) color(c)
 
 module inside_wires() {
   // battery lead to the JST on the AB02S
-  wire([[bat[0] + bat_s[0], bat[1] + 10, 8], [70, 50, 12], [ab_x + ab_l - 2, ab_y + ab_w - 4, ab_z + 2]], [0.75, 0.15, 0.12], 1.4);
-  wire([[bat[0] + bat_s[0], bat[1] + 14, 8], [72, 52, 11], [ab_x + ab_l - 2, ab_y + ab_w - 6, ab_z + 2]], c_dark, 1.4);
+  wire([[bat[0] + bat_s[0], bat[1] + 10, 8], [bat[0] + bat_s[0] + 2, bat[1] + 4, 12], [ab_x + ab_l - 2, ab_y + ab_w - 4, ab_z + 2]], [0.75, 0.15, 0.12], 1.4);
+  wire([[bat[0] + bat_s[0], bat[1] + 14, 8], [bat[0] + bat_s[0] + 4, bat[1] + 6, 11], [ab_x + ab_l - 2, ab_y + ab_w - 6, ab_z + 2]], c_dark, 1.4);
   // sensor wires from the header to the gland
   cols = [[0.76, 0.25, 0.18], c_dark, [0.18, 0.44, 0.69], [0.11, 0.54, 0.36]];
   for (i = [0 : 3]) wire([[ab_x + 30 + i*2.54, ab_y + ab_w - 1.3, ab_z - 3],
-                         [ab_x + 40 + i*2, ab_y + ab_w + 6, ab_z - 4], [86, gland_y - 3 + i*2, gland_z - 2],
+                         [ab_x + 40 + i*2, ab_y + ab_w + 6, ab_z - 4], [out_x - 14.4, gland_y - 3 + i*2, gland_z - 2],
                          [out_x - 3, gland_y, gland_z]], cols[i], 1.3);
   // u.FL lead to the SMA bulkhead in the floor
   wire([[ab_x + 3.5, ab_y + 5.5, ab_z + 3], [ab_x - 1, ab_y + 4, ab_z + 6], [sma[0], sma[1], 9], [sma[0], sma[1], 5]], c_dark, 1.2);
@@ -162,7 +163,7 @@ if (scene == "finished") {
   color(c_mount) mount_p();
   for (b = boss_xy) translate([b[0], b[1], plate_z + plate_t]) screw(8);
   sensor(); dupont(); sensor_cable(); gland(); sma_bulkhead(); stub_antenna();
-  pole(); hose_clamp(20); hose_clamp(-3);
+  pole(); for (z = clamp_z) hose_clamp(z);
 }
 else if (scene == "exploded") {
   up_guts = 34;  up_lid = 66;  up_mount = 108;

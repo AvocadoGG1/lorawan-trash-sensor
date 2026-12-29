@@ -7,17 +7,18 @@ scene = "finished";     // finished | exploded | case
 only = "all";           // case scene: all | box | lid | mount
 E = "../../../enclosure/v3/";   // the exported case meshes
 
-out_x = 100.4;  out_y = 88.4;  box_h = 27;  lid_t = 3;  floor_t = 3;
-plate_z = 38;   plate_t = 4;   plate_x0 = -8;
-pcb_x = 4.2;    pcb_y = 4.2;   pcb_z = 8;
-bat_x = 4.2;    bat_y = 46.4;
-probe_x = 112.6; probe_y = 34;
-gland_y = 70;   gland_z = 15;
-leg_y0 = 98.4;  leg_y1 = 103.4;  mount_mid = 67.2;
-sma = [10.2, 17.2];
-boss_xy = [[20.2, 19.2], [20.2, 69.2], [80.2, 19.2], [80.2, 69.2]];
-lobes = [[-1.5, -1.5], [101.9, -1.5], [-1.5, 89.9], [101.9, 89.9]];
-board_holes = [[7.7, 40.7], [7.7, 7.7], [51.2, 40.7], [40.2, 7.7]];
+out_x = 105.2;  out_y = 103.2;  box_h = 27;  lid_t = 3.6;  floor_t = 3;
+plate_z = 38.6; plate_t = 4;   plate_x0 = -8;
+pcb_x = 6.6;    pcb_y = 6.6;   pcb_z = 8;
+bat_x = 6.6;    bat_y = 58.8;
+probe_x = 117.4; probe_y = 36;
+gland_y = 78;   gland_z = 14;
+leg_y0 = 113.2; leg_y1 = 118.2;  mount_mid = 69.6;
+sma = [12.6, 19.6];
+boss_xy = [[22.6, 23.6], [22.6, 79.6], [82.6, 23.6], [82.6, 79.6]];
+lobes = [[-0.8, -0.8], [106, -0.8], [-0.8, 104], [106, 104]];
+clamp_z = [20.6, -2.4];   // hose clamp slot centres in the pole mount
+board_holes = [[10.1, 43.1], [10.1, 10.1], [53.6, 43.1], [42.6, 10.1]];
 pole_r = 38;
 pole_c = [mount_mid, leg_y1 + 1 + pole_r / sin(60)];
 
@@ -55,7 +56,7 @@ module cable(pts, d = 4) color(c_dark)
   for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) sphere(d = d); translate(pts[i + 1]) sphere(d = d); }
 
 module probe_cable() cable([[probe_x, probe_y, 26], [probe_x, probe_y, 31], [probe_x + 4, probe_y + 10, 33.5],
-                            [probe_x + 12, probe_y + 24, 31], [probe_x + 13, probe_y + 33, 22],
+                            [probe_x + 12, probe_y + 24, 31], [probe_x + 13, gland_y - 3, 22],
                             [probe_x + 11, gland_y, gland_z], [out_x + 20, gland_y, gland_z]]);
 
 module gland() color([0.27, 0.27, 0.29]) translate([out_x, gland_y, gland_z]) rotate([0, 90, 0]) {
@@ -108,7 +109,7 @@ if (scene == "finished") {
   color(c_mount) mount_p();
   for (b = boss_xy) translate([b[0], b[1], plate_z + plate_t]) screw(8);
   probe(); probe_cable(); gland(); sma_hardware(); antenna();
-  pole(); hose_clamp(20); hose_clamp(-3);
+  pole(); for (z = clamp_z) hose_clamp(z);
 }
 else if (scene == "exploded") {
   up_board = 34;  up_lid = 62;  up_mount = 104;

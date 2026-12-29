@@ -50,7 +50,7 @@ module world() {
   translate([0, 0, -14 * e_sma]) sma_hardware();
   translate([0, 0, -14 * e_sma - 16 * e_ant]) antenna();
   if (t > 0.585) translate([0, pole_off, 0]) pole();
-  if (pole_off == 0) { hose_clamp(20); hose_clamp(-3); }
+  if (pole_off == 0) for (z = clamp_z) hose_clamp(z);
 }
 
 translate([0, 0, D0 - dist]) rotate([-rx, 0, 0]) rotate([0, 0, -rz]) translate(-target) world();

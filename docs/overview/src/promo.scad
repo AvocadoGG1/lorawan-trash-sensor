@@ -89,8 +89,7 @@ module pulses(tube) {
 module site() {
   unit();
   color([0.63, 0.65, 0.67]) translate([pole_c[0], pole_c[1], G]) cylinder(r = pole_r, h = 1900 - G, $fn = 64);
-  hose_clamp(20);
-  hose_clamp(-3);
+  for (z = clamp_z) hose_clamp(z);
   color([0.25, 0.26, 0.28]) translate([-100, -350, G - 20]) cylinder(r = 2500, h = 20, $fn = 96);
   bin();
   trash();
