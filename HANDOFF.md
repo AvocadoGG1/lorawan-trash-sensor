@@ -1,8 +1,8 @@
 # Handoff: custom trash-sensor board (rev A)
 
-Written 2026-11-11 so the work can continue on another machine. Everything described here is on the branch **`board-rev-a`**.
+Written 2026-11-11. Design decisions for the rev A board and how its files are generated.
 
-**Updated 2026-11-12:** the four jobs under "What is left" were done on the second machine. That section is kept as the record of what was planned; the table below is the current state, and [docs/rev-a-board.md](docs/rev-a-board.md) is the user-facing description.
+**Updated 2026-11-12:** the manufacturing files, enclosure, firmware and README are done. The table below is the current state, and [docs/rev-a-board.md](docs/rev-a-board.md) is the user-facing description.
 
 ## Where things stand
 
@@ -37,15 +37,7 @@ Project facts that are not in the code:
 - With closed lids, a sensor above the bins sees the lid. This is still an open problem; the firmware can only report "lid closed".
 - The LoRaWAN network is undecided: Helium or our own gateway. TTN has no coverage at the site. Do not present either as chosen.
 
-## Setting up the other machine
-
-```bash
-git clone https://github.com/AvocadoGG1/lorawan-trash-sensor.git
-```
-
-```bash
-git checkout board-rev-a
-```
+## Tools and rebuilding
 
 Tools the scripts expect:
 
@@ -57,7 +49,7 @@ Tools the scripts expect:
 | gcc (optional) | Fast router core `astar.c` | Found on PATH, or `CC`, or `C:/msys64/ucrt64/bin/gcc.exe`. Without it the router falls back to pure Python, which was too slow to finish the long nets. |
 | PyMuPDF (optional) | `viewpcb.py` renders | `py -3 -m pip install pymupdf` |
 | OpenSCAD | Enclosure | 2021.01 on the laptop. |
-| arduino-cli | Firmware build | 1.5.1 on the laptop, with only the CubeCell, AVR and ESP32 cores. The RAK core is **not** installed (see Firmware). |
+| arduino-cli | Firmware build | 1.5.1 on the laptop, with only the CubeCell, AVR and ESP32 cores. The RAK core is **not** installed there; [Flashing](docs/rev-a-board.md#flashing) covers it. |
 
 Rebuild everything from the design file:
 
@@ -142,63 +134,12 @@ Checked against a primary source or a tool:
 
 **Not checked. Confirm before ordering or relying on them:**
 
-- **A02YYUW wire colours** (red V+, black GND, yellow RX, white TX) and **frame format** (0xFF, high byte, low byte, checksum = low 8 bits of the sum; millimetres) are from memory. The colours are no longer on the silkscreen; it now prints the probe pin numbers (A02YYUW 1-4 = J4 6-3, from DFRobot's pin table) and J4's end positions 6 and 1.
+- **A02YYUW wire colours** (red V+, black GND, yellow RX, white TX) are from memory. They are no longer on the silkscreen; it now prints the probe pin numbers (A02YYUW 1-4 = J4 6-3, from DFRobot's pin table) and J4's end positions 6 and 1.
 - **A02YYUW probe dimensions.** Not found. Measure with calipers before designing the probe clamp.
 - **Battery plug polarity.** J3 is pin 1 = minus, pin 2 = plus; JST-PH polarity is not standardised. Q1+Q2+R11+C15+R21 blocks a reversed plug both with and without USB or solar input (see [docs/revA-review.md](docs/revA-review.md)), though a BMS-tripped 0 V pack must be woken externally. Still check the pack with a multimeter before connecting.
 - **Part numbers.** All SMT parts now have verified LCSC SKUs in `hardware/gen/design.py` (including upgraded `MBR120VLSFT1G`, `BSS138LT1G`, `B2B-ZR`, `NTCG163JF103FT1` DNP fallback, `RC0603FR-0768K1L`, and `TPS22917DBVT` alternate `C2680344`). Confirm RAK order code `306041` (no-IPEX, pin-12 RF) on JLCPCB `C18548052` (or DigiKey `4735-RAK3172-9-SM-NICT-ND`) before ordering. Through-hole connectors (`J4`, `J6`, `J7`, `J8`, `J9`) are sourced from DigiKey/Mouser.
 - **RF performance.** The 51 Ω figure is a formula result. Nothing has been simulated or measured.
 - **Battery life.** The estimate is about 2–2.5 mAh per day for the electronics at 15-minute readings (roughly 700–900 mAh a year), plus Li-ion self-discharge that could be several hundred mAh a year in heat. That fits a 4400 mAh pack with margin, but nothing has been measured.
-
-## What is left, in order
-
-### 1. Manufacturing files (small)
-
-Write `hardware/gen/export.py` and run it:
-
-- `kicad-cli pcb export gerbers`, `drill` (Excellon, with map), `pos` (CSV, mm, both sides), `step`, and `pcb render` for top and bottom pictures.
-- `kicad-cli sch export pdf`.
-- BOM CSV built from `design.py` (reference, value, footprint, manufacturer, MPN, description, DNP), grouped by part number, plus the `OFF_BOARD` list (battery, sensor, antenna, gland, cable).
-- Zip the Gerbers and drill files. Put outputs in `hardware/fab/`.
-- Look at the schematic PDF (render a page to PNG and view it) and fix `gen_sch.py` block positions if labels collide.
-- Look up the unverified part numbers above and correct `design.py`.
-
-Known cosmetic point: 15 reference designators had no room on the silkscreen and sit on the fab layer only. `gen_pcb.py` prints the list.
-
-### 2. Enclosure v3 (medium)
-
-New file `enclosure/v3/trash_sensor_v3.scad`, reusing v2's modules (`chamfered_slab`, screw lobes, `ring2d` gasket groove, bee artwork import).
-
-Plan worked out so far:
-
-- Floor faces **down** toward the bins. Lid on top carries the four M3 mount bosses, as in v2.
-- Inside, roughly 94 × 82 × 24 mm: the board (66 × 40) along one long wall, a 26 mm wiring bay past its right edge, and the battery pack (69 × 37 × 18) beside the board.
-- Board sits on four 5.0 mm standoffs at the hole positions, M3 self-tapping pilots.
-- Under the SMA, a floor boss rises 3.42 mm to meet the connector base, with a 6.6 mm hole through boss and floor. O-ring and nut go on outside, in a shallow recess. That leaves about 9.6 mm of thread outside for the antenna.
-- PG7 gland (12.7 mm hole) in the right end wall for the probe cable. The probe is held facing down by a split clamp on that wall, with a `probe_d` parameter. The antenna and probe end up about 70 mm apart, which keeps a whip antenna out of the 60° ultrasonic beam.
-- USB-C stays inside: charge with the lid off. Keep a `usb_port` option, default off.
-- Two mounts that screw to the lid bosses, both L-shaped so the floor stays horizontal: `mount_pole` (V-saddle with slots for hose clamps) and `mount_wall` (flat plate with screw holes). The plate over the lid doubles as a sun shade.
-- Export `box`, `lid`, `mount_pole`, `mount_wall` as STL and 3MF. If this OpenSCAD build cannot write 3MF, build the 3MF from the STL in Python (it is a zip with one XML model file).
-- Check fit against the board's STEP export, then render previews and look at them.
-- Print in ASA or PETG, light colour. PLA softens at about 55–60 °C.
-
-### 3. Firmware (medium)
-
-New sketch `firmware/TrashSensorRAK3172/`, written for RAK's RUI3 Arduino core.
-
-- **The RAK core is not installed, and installing it is a download that needs the owner's say-so.** Board manager URL: `https://raw.githubusercontent.com/RAKWireless/RAKwireless-Arduino-BSP-Index/main/package_rakwireless_com_rui_index.json`, package "RAKwireless RUI STM32 Boards", board "WisDuo RAK3172 Evaluation Board". Get the exact FQBN from `arduino-cli board listall`.
-- RUI3 calls expected (from memory, confirm against the installed core's examples): `api.lorawan.band.set(RAK_REGION_US915)`, `api.lorawan.mask.set()` with `0x0002` for sub-band 2, `api.lorawan.njm.set(RAK_LORA_OTAA)`, `deui`/`appeui`/`appkey` setters, `api.lorawan.join()`, `api.lorawan.send(len, buf, port)`, `api.lorawan.registerRecvCallback()`, `api.system.sleep.all(ms)`. `Serial` is UART2 (AT and upload), `Serial1` is UART1 (the sensor).
-- Per cycle: `SENS_EN` high, wait for the sensor to start, read TMP1075 (register 0, 0.0625 °C per count), read several A02YYUW frames and take the median, set the UART and I2C pins to high-impedance, `SENS_EN` low, read the battery on PB3 (×2), read `PGOOD_N`, send, sleep.
-- Keep the 8-byte port-2 payload exactly as in the README. Add two flag bits in the free positions: bit 4 = lid closed (fill sent as 255), bit 5 = external power present.
-- Keep downlinks on ports 3 and 4. Add port 5: lid distance in mm, 0 turns the check off.
-- Lid check: a reading within a tolerance of the stored lid distance counts as "lid closed". A bin heaped exactly to lid height will be misread as closed. Say so in the README.
-- Temperature correction scales the sensor's distance by the ratio of sound speeds. The temperature the A02YYUW assumes internally is unknown; state the assumption.
-- Keep the old behaviours: low-battery flag below 3.5 V and hourly reports, 5-minute reports at 80 % full.
-- Compile with arduino-cli. (Originally the `.bin` and `.hex` were copied to `firmware/bin/`; they went stale against the source, so CI now builds them and publishes them as the `rev-a-firmware` artifact with a `BUILD.txt` recording the commit.) If the core cannot be installed, deliver the source and say plainly that no binary was built.
-- Update `firmware/ttn_decoder.js` and `server/ttn_listener.py` for the two new flag bits.
-
-### 4. README (small)
-
-Add a section for the rev A board: what it is, BOM pointer, wiring of the screw terminal, how to flash over J6, enclosure printing and assembly, and the unverified items from this file. Fix the README's opening, which still describes mounting under the lid.
 
 ## Things that cost time and are worth knowing
 
@@ -210,9 +151,3 @@ Add a section for the rev A board: what it is, BOM pointer, wiring of the screw 
 - Each fine-pitch pin gets a reserved straight escape before routing (`FANOUT` in `gen_pcb.py`); without it, early routes boxed in the module's pins.
 - When writing Python through a bash heredoc on this setup, backslashes and quotes get mangled. Write script files directly instead.
 - `kicad-cli sch erc` hung once (it had to be killed) when its output was piped into `head`. The cause was not investigated. Run it without a pipe and with a timeout.
-
-## Prompt to start the next session
-
-Paste this into a new Claude Code session opened in the repo. The line about installing the RAK core is an authorisation: delete it if you do not want that download.
-
-> Read HANDOFF.md on branch board-rev-a and continue the work it describes, in its order: manufacturing files, enclosure v3, firmware, README. Work without stopping to ask; where something is unverified, say so in the docs and carry on. You may install the RAKwireless RUI3 Arduino board package with arduino-cli from the URL in HANDOFF.md so the firmware can be compiled. Commit each finished piece to board-rev-a and push it. Do not merge to main.
