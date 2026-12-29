@@ -70,6 +70,23 @@ class FramesTests(unittest.TestCase):
         self.assertEqual((summary["min_mm"], summary["max_mm"]), (1000, 1004))
         self.assertNotIn("median_comp_mm", summary)
 
+    def test_capture_started_mid_frame_finds_the_real_frames(self):
+        # Distances whose low byte or checksum is 0xFF used to lock onto that byte.
+        # At 511 mm (FF 01 FF FF) a shifted frame even has a valid checksum.
+        for mm in range(30, 4501):
+            for offset in (1, 2, 3):
+                frames = a02_capture.FrameSplitter().feed((frame(mm) * 6)[offset:])
+                rows = [bench_log.parse_frame_hex(f.hex()) for f in frames]
+                good = [distance for distance, ok in rows if ok]
+                self.assertEqual(good, [mm] * 5, f"{mm} mm, offset {offset}")
+                self.assertLessEqual(len(rows) - len(good), 1, f"{mm} mm, offset {offset}")
+
+    def test_corrupt_frame_is_reported_and_the_next_frame_kept(self):
+        for mm in (255, 511, 1000):
+            frames = a02_capture.FrameSplitter().feed(frame(mm) + frame(mm, good=False) + frame(mm) * 2)
+            self.assertIn(frame(mm, good=False), frames)
+            self.assertEqual(frames.count(frame(mm)), 3)
+
     def test_sketch_rows_with_temperature(self):
         text = ("# BenchTestRAK3172 probe log\n"
                 "ms,raw_hex,checksum_ok,dist_mm,board_c,comp_mm\n"
