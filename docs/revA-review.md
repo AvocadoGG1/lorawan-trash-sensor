@@ -1,5 +1,7 @@
 # Rev A PCB and BOM review (automated)
 
+> **Partly out of date.** The [2026-12-31 desk review](rev-a-review.md) found four problems to fix before ordering. It corrects findings 3 and 8 (R7's LCSC number `C245997` is a 681 Ω part, and the charge timer can still expire early), 2 and 9 (the pack thermistor lead is obsolete) and 15 (C12 on U3's CT pin goes to the wrong net).
+
 This review answers [issue #2](https://github.com/AvocadoGG1/lorawan-trash-sensor/issues/2). **It is an automated review by an AI coding agent (Claude Code). No PCB designer or RF engineer has reviewed the board.** It checked the generator sources, the KiCad files and the datasheets named below. A person who has built boards still has to review the board and sign it off before anything is ordered.
 
 Baseline: `origin/main` at `ba7f651`. Line numbers refer to this branch.

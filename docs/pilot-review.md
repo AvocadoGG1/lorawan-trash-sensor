@@ -5,7 +5,7 @@ This is the working triage for the 14 open issues. The reviewed baseline is `c7f
 | Priority | Issue | Status and next evidence |
 | --- | --- | --- |
 | 1 | [#1 Enclosure fit][1] | CAD reviewed. The specified probe and round clamp are incompatible on paper. Confirm the part in hand and prototype a compatible mount. |
-| 2 | [#2 PCB and BOM][2] | Automated charge-path, NTC, timer, diode, and BOM blockers resolved in #52/#53. Human PCB reviewer sign-off still required before ordering. |
+| 2 | [#2 PCB and BOM][2] | Blockers from the first review were addressed in #52/#53, but the [2026-12-31 desk review](rev-a-review.md) found four more fixes to make before ordering. Human PCB reviewer sign-off still required. |
 | 2 | [#4 Prototype batch][4] | Fabrication baseline identified. Owner waits for #1/#2 disposition before requesting quotes or placing an order. |
 | 3 | [#3 Site and LoRaWAN][3] | Mount and network decision criteria drafted. Owner supplies location, permitted attachment, power/backhaul options and packet evidence. |
 | 4 | [#5 Bench acceptance][5] | Checklist ready. Owner records results on the first assembled board. |

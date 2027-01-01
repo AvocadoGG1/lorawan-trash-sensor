@@ -6,6 +6,7 @@
 
 **Do not order until:**
 
+- [ ] The four must-fix items in the [2026-12-31 desk review](../rev-a-review.md) are done and the fabrication files regenerated.
 - [ ] The PCB and BOM review in [#2](https://github.com/AvocadoGG1/lorawan-trash-sensor/issues/2) is signed off by a human PCB reviewer. (The automated electrical blockers from #52 — Q1/Q2 reverse-pack protection, pack-coupled NTC header J2 / DNP active TH1, 68.1 kΩ TMR resistor R7, and 1 A low-Vf diodes D1/D2 — and BOM/SKU checks from #53 are now resolved in the generator.)
 - [ ] Any design change from #2 is made in `hardware/gen/design.py`, the KiCad files and `hardware/fab/` are regenerated, and ERC and DRC are clean again. That creates a new fabrication commit; use it below.
 - [ ] Fit findings from [#1](enclosure-fit.md) that affect the board (standoffs, SMA, connector positions) are resolved or accepted.
