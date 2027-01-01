@@ -10,3 +10,6 @@
 - **Charge timer can expire before a full charge.** R7 = 68.1k gives 9.08 h typical, 6.8 h minimum. At 443 to 494 mA a 4400 mAh pack needs about 9 to 10 h (TI SLUS810N, charge timer equations 6 and 7). Fix under study: lower R6.
 - **Reverse-battery block has a delay hole.** R11 x C15 = 0.47 s holds Q1 on if a reversed pack replaces a good one while VBAT is still up.
 - KiCad 10.0.6 ERC: 0 violations.
+- **BLOCKER: R7's LCSC number buys the wrong resistor.** The BOM says 68.1k (`RC0603FR-0768K1L`) but `C245997` is `RC0603FR-07681RL`, **681 ohm**, on both lcsc.com and jlcpcb.com (read 2026-12-31). Assembly by LCSC number would break the charge timer.
+- Withdrawn: the reverse-battery delay hole. Q2's body diode clamps Q1's gate, so Q1 turns off in microseconds.
+- KiCad DRC: 0 violations, 0 unconnected, 0 parity issues.
