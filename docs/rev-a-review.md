@@ -49,7 +49,12 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 - **File.** `design.py` line 122 connects C12 from `CT` to `GND`. The TPS22917 datasheet says "A capacitor **to VIN** on the CT pin sets the slew rate" ([SLVSDW8B](https://www.ti.com/lit/ds/symlink/tps22917.pdf) section 9.3.2, p. 15). The pin table (p. 4) and the drawing on p. 1 say the same.
 - **Why it matters.** The switch is a P-channel MOSFET (p. 1). A capacitor to ground probably holds its gate low when 3.3 V first appears, which would switch the sensor rail on briefly and uncontrolled. That effect is my inference; TI does not describe this wiring.
 - **Tried to disprove it.** In steady use the two connections may ramp alike, so the board could well work. But it is outside the datasheet, and it costs nothing to fix now.
-- **Done.** C12 now joins `CT` and `+3V3`. It moved from the right of U3 to just below it (46.0, 12.6 mm), and the board was routed again by the generator. The `CT` track is now under 3 mm. The other end reaches 3.3 V through a via and a bottom-layer track to the regulator side, not straight to U3 pin 1. That is fine for a capacitor that carries only microamps, but the reviewer should look at it. First, the generator was shown to rebuild the old board exactly. So every difference comes from this change: C12 itself, the 3.3 V feed, and short pieces of `SENS_EN`, `UART1_TX`, `VBAT` and ground next to them. No other part moved.
+- **Done.** C12 now joins `CT` and `+3V3`. It moved from the right of U3 to just below it (46.0, 12.6 mm), and the board was routed again by the generator. The `CT` track is now under 2 mm, and a short track joins C12's other end directly to U3 pin 1. No other part moved.
+- **What else moved.** The generator first rebuilt the old board exactly, so every difference comes from this change. The reviewer should look at these tracks:
+  - U3's 3.3 V feed now comes from beside the regulator, along the bottom layer, past C12 and between U3's two rows of pins (0.3 mm wide).
+  - The 3.3 V line to the debug header J7 takes a new path near the top edge.
+  - `SENS_EN` and `UART1_TX` shifted by up to 0.5 mm. Two `VBAT` pieces that feed only the battery-voltage divider went from 0.5 to 0.3 mm, and one sensor-rail piece from 0.3 to 0.5 mm.
+  - The antenna line did not change.
 - **Do not just leave C12 off.** Estimate: with CT open the rail rises at 44 mV/µs (p. 7, 3.6 V row), which pulls about 480 mA into C7 + C8. That could dip the radio's 3.3 V supply. With 1 nF it is about 21 mA.
 
 ### 3. R6: the safety timer can beat the battery
@@ -120,8 +125,8 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 
 | Area | Result | Basis |
 |---|---|---|
-| ERC and DRC | KiCad 10.0.6: 0 violations, 0 unconnected, 0 schematic mismatches. Eight DRC and four ERC checks are ignored. None covers shorts or spacing, but they include missing courtyards and footprints that differ from the library | file, run today |
-| Fabrication files | Gerbers re-plotted from the board file match all nine committed layers apart from timestamps. `check_fab.py` passes | file, run today |
+| ERC and DRC | KiCad 10.0.6, repeated after the fixes: 0 violations, 0 unconnected, 0 schematic mismatches. Eight DRC and four ERC checks are ignored. None covers shorts or spacing, but they include missing courtyards and footprints that differ from the library | file, run today |
+| Fabrication files | Regenerated after the fixes and compared with the old set. The only pads that moved are C12's two. Seven vias went and nine were added. Silkscreen changes are the C12, R14 and J2 labels and C12's outline. The board outline and mounting holes are the same. In the placement file only C12 and R6 changed. `check_fab.py` passes | file, run today |
 | Reversed battery | Q1, Q2, R11, C15 and R21 block a reversed pack with or without USB. I suspected C15 would hold Q1 on for half a second during a quick swap. It does not: Q2's body diode clamps Q1's gate. Pin orders match [DMG2305UX](https://www.diodes.com/assets/Datasheets/DMG2305UX.pdf) and [BSS138L](https://www.onsemi.com/pdf/datasheet/bss138lt1-d.pdf) (style 21) | file and reasoning; bench test below |
 | Reversed solar panel | D2 blocks it and D3 conducts harmlessly | file |
 | Charger pins | EN2 low and EN1 high selects USB500 (p. 9). CE low enables charging. ILIM 1.5 kΩ is in range | file |
@@ -181,7 +186,7 @@ Self-discharge, about 3 to 4 mAh a day, is the largest part. These figures agree
 - It releases the serial and I2C pins before switching the rail off, so the probe is not powered through its signal wires.
 - It assumes the probe's distances are for 20 °C. That is still unproven (#7).
 
-Tests run today: decoder, measurement, HC-SR04 and link/battery tests pass. Of 90 Python tests, 85 pass and 5 stop because `matplotlib` is not installed here. They ran in CI, which was green on this commit. The firmware was not compiled here (RAK core not installed); CI compiled it.
+Tests run today: decoder, measurement, HC-SR04 and link/battery tests pass. After the fixes, all 90 Python tests pass (with `matplotlib`), and so do the two local-display tests. The firmware was not compiled here (RAK core not installed); CI compiled it.
 
 ## Issue #8: closed lid, or full to the lid?
 
