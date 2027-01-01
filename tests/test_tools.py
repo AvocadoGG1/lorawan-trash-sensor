@@ -519,9 +519,9 @@ class RevABomTests(unittest.TestCase):
         self.assertEqual(by_ref["D1"]["LCSC"], "C223608")
         self.assertIn("USB input; solar input", by_ref["D1"]["Description"])
         self.assertEqual(by_ref["R7"]["Value"], "68k1")
-        self.assertEqual(by_ref["R7"]["LCSC"], "C245997")
+        self.assertEqual(by_ref["R7"]["LCSC"], "C185315")  # C245997 is 681 ohm
         self.assertEqual(by_ref["J2"]["MPN"], "B2B-ZR")
-        self.assertEqual(by_ref["J2"]["LCSC"], "C20088552")
+        self.assertEqual(by_ref["J2"]["LCSC"], "C158011")
         self.assertEqual(by_ref["TH1"]["MPN"], "NTCG163JF103FT1")
         self.assertEqual(by_ref["TH1"]["DNP"], "DNP")
         self.assertEqual(by_ref["Q2"]["MPN"], "BSS138LT1G")
