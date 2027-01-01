@@ -239,7 +239,7 @@ LCSC = {
     "SP0502BAHTG": "C207261",
     "LTST-C191KFKT": "C160478",
     "USB4125-GF-A": "C5246813",      # LCSC lists USB4125-GF-A-0190 (same connector/footprint)
-    "B2B-ZR": "C20088552",           # JST ZH 2-pin vertical header (pack NTC)
+    "B2B-ZR": "C158011",             # LCSC lists B2B-ZR(LF)(SN); C20088552 is the same part with no stock
     "B2B-PH-K-S": "C131337",         # LCSC lists B2B-PH-K-S(LF)(SN)
     "SM04B-SRSS-TB": "C160404",      # LCSC lists SM04B-SRSS-TB(LF)(SN)
     "DMG2305UX-7": "C150470",
@@ -249,7 +249,7 @@ LCSC = {
     "RC0603FR-07200KL": "C105574",
     "RC0603FR-071K5L": "C114668",
     "RC0603FR-071K8L": "C185354",
-    "RC0603FR-0768K1L": "C245997",
+    "RC0603FR-0768K1L": "C185315",  # not C245997: that is RC0603FR-07681RL, 681 ohm
     "RC0603JR-070RL": "C95177",
     "RC0603FR-071KL": "C22548",
     "RC0603FR-071ML": "C105578",
