@@ -119,8 +119,8 @@ P("U3", "TPS22917DBVR", "Power_Management:TPS22917DBV", SOT236, 46.0, 10.0, 0,
   "Load switch 1-5.5 V 2 A, 10 nA off, SOT-23-6 (alt: TPS22917DBVT / LCSC C2680344)")
 R("R20", "100R", 49.75, 10.35, 0, "QOD", "+3V3_SW", "Sensor power and connector", "RC0603FR-07100RL")
 R("R12", "100k", 42.4, 11.9, 0, "GND", "SENS_EN", "Sensor power and connector", "RC0603FR-07100KL")
-C("C12", "1n", C0603, 49.6, 12.0, 0, "CT", "GND", "Sensor power and connector",
-  "Yageo", "CC0603KRX7R9BB102", "Capacitor 1 nF 50 V X7R 0603 (rise-time)")
+C("C12", "1n", C0603, 46.0, 12.6, 180, "CT", "+3V3", "Sensor power and connector",
+  "Yageo", "CC0603KRX7R9BB102", "Capacitor 1 nF 50 V X7R 0603 (rise-time, CT to VIN per TI)")
 C("C7", "1u", C0603, 49.9, 8.7, 0, "+3V3_SW", "GND", "Sensor power and connector",
   "Samsung", "CL10A105KA8NNNC", "Capacitor 1 uF 25 V X5R 0603")
 C("C8", "10u", C0805, 55.9, 6.2, 90, "GND", "+3V3_SW", "Sensor power and connector",
@@ -160,7 +160,7 @@ P("U1", "BQ24074RGTR", "Battery_Management:BQ24074RGT", QFN16, 46.05, 27.05, 0, 
   "Li-ion charger with power path, 10.5 V OVP, input DPM, NTC, VQFN-16")
 C("C1", "4u7", C0805, 48.5, 23.4, 0, "VIN_CHG", "GND", "Charger and power path",
   "Samsung", "CL21A475KAQNNNE", "Capacitor 4.7 uF 25 V X5R 0805")
-R("R6", "1k8", 44.2, 23.2, 90, "ISET", "GND", "Charger and power path", "RC0603FR-071K8L")
+R("R6", "1k", 44.2, 23.2, 90, "ISET", "GND", "Charger and power path", "RC0603FR-071KL")
 R("R7", "68k1", 45.9, 23.2, 90, "TMR", "GND", "Charger and power path", "RC0603FR-0768K1L")
 R("R5", "1k5", 50.2, 25.6, 0, "ILIM", "GND", "Charger and power path", "RC0603FR-071K5L")
 C("C2", "10u", C0805, 50.6, 27.5, 0, "VSYS", "GND", "Charger and power path",
@@ -248,7 +248,6 @@ LCSC = {
     "RC0603FR-07100KL": "C14675",
     "RC0603FR-07200KL": "C105574",
     "RC0603FR-071K5L": "C114668",
-    "RC0603FR-071K8L": "C185354",
     "RC0603FR-0768K1L": "C185315",  # not C245997: that is RC0603FR-07681RL, 681 ohm
     "RC0603JR-070RL": "C95177",
     "RC0603FR-071KL": "C22548",
@@ -271,7 +270,9 @@ LCSC = {
 # Things that are bought but not soldered to the board.
 OFF_BOARD = [
     ("Battery", "Adafruit", "354", "Li-ion pack 3.7 V 4400 mAh, 2x18650, protection PCB, JST-PH", 1),
-    ("Battery thermistor", "Murata", "NXFT15XH103FA2B100", "10k NTC B3380 100 mm flexible lead, tape to battery pack, terminate with JST ZHR-2 plug for J2", 1),
+    ("Battery thermistor", "Semitec", "103AT-2", "10k NTC B3435, the type the charger data sheet names; bare 17 mm leads: solder and sleeve two AWG 28-26 wires, tape to battery pack (alt: Murata NXFT15XH103FA2B100, 100 mm flexible lead, obsolete)", 1),
+    ("Thermistor plug", "JST", "ZHR-2", "ZH 2-pin housing for the thermistor lead, mates with J2 (either way round)", 1),
+    ("Thermistor plug contact", "JST", "SZH-002T-P0.5", "ZH crimp contact, AWG 28-26, insulation 0.8-1.1 mm", 2),
     ("Ultrasonic sensor", "DFRobot", "SEN0311", "A02YYUW waterproof ultrasonic sensor, UART, 3-450 cm, IP67", 1),
     ("Antenna", "TE Connectivity / Linx", "ANT-916-CW-HWR-SMA", "915 MHz half-wave whip, SMA male (ground-plane independent)", 1),
     ("Cable gland", "generic", "PG7", "PG7 nylon cable gland, 3-6.5 mm cable, with nut and seal", 1),

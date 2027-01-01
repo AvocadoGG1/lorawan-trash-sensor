@@ -219,7 +219,7 @@ GROUP_BOX = {
 GROUP_NOTES = {
     "Power input": "USB-C (5 V, 5.1k CC pull-downs) and a 6 V solar panel (Voc <= 9 V) are diode-ORed into the charger.",
     "Charger and power path": "EN2=0, EN1=1 while an input is present: 500 mA input limit with input-voltage DPM (lets a small panel work).\n"
-                              "ISET 1k8 -> 494 mA charge. R7=68k1 sets ~54.5 min precharge / ~9.08 h max charge timer (extends under VIN-DPM).\n"
+                              "ISET 1k -> 890 mA; USB500 input limit caps it near 475 mA. R7=68k1 sets ~54.5 min precharge / ~9.08 h max charge timer (slows while input-limited).\n"
                               "J2 connects a pack-mounted 10k NTC for ~0 C to ~50 C cutoff; TH1 is an on-board DNP fallback.",
     "Battery": "1S Li-ion pack with its own protection PCB. J3: 1 = -, 2 = +.\n"
                "Q1+Q2+R11+C15+R21 blocks a reversed pack with or without USB/solar.\n"
