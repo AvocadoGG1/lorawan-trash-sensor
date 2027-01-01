@@ -92,8 +92,8 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 
 | Area | Result | Basis |
 |---|---|---|
-| ERC and DRC | KiCad 10.0.6: 0 violations, 0 unconnected, 0 schematic mismatches. Three checks are switched off: silkscreen at the edge and two library-footprint comparisons | file, run today |
-| Fabrication files | Gerbers re-plotted from the board file match the committed copper, mask, outline, F.Paste and F.Silkscreen files line for line. `check_fab.py` passes | file, run today |
+| ERC and DRC | KiCad 10.0.6: 0 violations, 0 unconnected, 0 schematic mismatches. Eight DRC and four ERC checks are ignored. None covers shorts or spacing, but they include missing courtyards and footprints that differ from the library | file, run today |
+| Fabrication files | Gerbers re-plotted from the board file match all nine committed layers apart from timestamps. `check_fab.py` passes | file, run today |
 | Reversed battery | Q1, Q2, R11, C15 and R21 block a reversed pack with or without USB. I suspected C15 would hold Q1 on for half a second during a quick swap. It does not: Q2's body diode clamps Q1's gate. Pin orders match [DMG2305UX](https://www.diodes.com/assets/Datasheets/DMG2305UX.pdf) and [BSS138L](https://www.onsemi.com/pdf/datasheet/bss138lt1-d.pdf) (style 21) | file and reasoning; bench test below |
 | Reversed solar panel | D2 blocks it and D3 conducts harmlessly | file |
 | Charger pins | EN2 low and EN1 high selects USB500 (p. 9). CE low enables charging. ILIM 1.5 kΩ is in range | file |
@@ -127,7 +127,7 @@ Search-result stock for J4, J9 and the thermistor may be out of date. Check agai
 
 ## Battery life
 
-**Estimate: about 1.5 to 2.4 years on one charge.** Plan on recharging once a year.
+**Estimate: about 1.4 to 2.4 years on one charge.** Plan on recharging once a year.
 
 - **Sleep, 10.6 µA typical:** module 1.69 (RAK datasheet), regulator 1.6 (p. 3), charger 4.3 (p. 12), battery divider 1.85, reverse-protection resistors 1.2. That is 0.25 mAh a day.
 - **One reading:** 8 mA probe + 6 mA processor (assumed) for 1.3 to 1.8 s, plus 87 mA while sending (57 ms at the fastest rate, 371 ms at the slowest), plus listening.
