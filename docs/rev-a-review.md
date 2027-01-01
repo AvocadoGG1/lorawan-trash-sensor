@@ -38,7 +38,7 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 
 ### 1. R7: the LCSC number is the wrong resistor
 
-- **File.** The BOM asks for 68.1 kΩ, `RC0603FR-0768K1L`, but lists LCSC `C245997`. Both [lcsc.com](https://www.lcsc.com/product-detail/C245997.html) and [jlcpcb.com](https://jlcpcb.com/partdetail/C245997) show `C245997` as `RC0603FR-07681RL`, 681 Ω.
+- **File.** The BOM asks for 68.1 kΩ, `RC0603FR-0768K1L`, but listed LCSC `C245997`. Both [lcsc.com](https://www.lcsc.com/product-detail/C245997.html) and [jlcpcb.com](https://jlcpcb.com/partdetail/C245997) show `C245997` as `RC0603FR-07681RL`, 681 Ω.
 - **Why it matters.** R7 sets the charge timer. The BQ24074 accepts 18 to 72 kΩ ([SLUS810N](https://www.ti.com/lit/ds/symlink/bq24074.pdf) p. 13). By equation 7 (p. 27), 681 Ω gives about 5.4 minutes instead of 9 hours (estimate; it is outside the valid range, so the real behaviour is undefined).
 - **Tried to disprove it.** Two sites agree, and the parameter table says 681 Ω. A shop that buys by manufacturer number would get the right part. JLCPCB assembly uses the LCSC number.
 - **What R7 affects.** Only the two timers: 41 / 55 / 68 minutes for pre-charge and 6.8 / 9.1 / 11.3 hours for the main charge (min / typical / max). It does not change the charge current, the end-of-charge current or the temperature limits.
@@ -46,7 +46,7 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 
 ### 2. C12 on the sensor switch goes to the wrong net
 
-- **File.** `design.py` line 122 connects C12 from `CT` to `GND`. The TPS22917 datasheet says "A capacitor **to VIN** on the CT pin sets the slew rate" ([SLVSDW8B](https://www.ti.com/lit/ds/symlink/tps22917.pdf) section 9.3.2, p. 15). The pin table (p. 4) and the drawing on p. 1 say the same.
+- **File.** `design.py` line 122 connected C12 from `CT` to `GND`. The TPS22917 datasheet says "A capacitor **to VIN** on the CT pin sets the slew rate" ([SLVSDW8B](https://www.ti.com/lit/ds/symlink/tps22917.pdf) section 9.3.2, p. 15). The pin table (p. 4) and the drawing on p. 1 say the same.
 - **Why it matters.** The switch is a P-channel MOSFET (p. 1). A capacitor to ground probably holds its gate low when 3.3 V first appears, which would switch the sensor rail on briefly and uncontrolled. That effect is my inference; TI does not describe this wiring.
 - **Tried to disprove it.** In steady use the two connections may ramp alike, so the board could well work. But it is outside the datasheet, and it costs nothing to fix now.
 - **Done.** C12 now joins `CT` and `+3V3`. It moved from the right of U3 to just below it (46.0, 12.6 mm), and the board was routed again by the generator. The `CT` track is now under 2 mm, and a short track joins C12's other end directly to U3 pin 1. No other part moved.
@@ -64,7 +64,7 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 
 | R6 | Worst-case chip | Typical chip | Best-case chip |
 |---|---|---|---|
-| 1.8 kΩ (now) | needs 10.6 h, has 6.8 h: **fault** | needs 9.5 h, has 9.1 h: **fault** | needs 8.7 h, has 11.3 h: ok |
+| 1.8 kΩ (before) | needs 10.6 h, has 6.8 h: **fault** | needs 9.5 h, has 9.1 h: **fault** | needs 8.7 h, has 11.3 h: ok |
 | 1.0 kΩ | needs 6.1 h, has 6.8 h: ok | needs 5.5 h, has 9.1 h: ok | needs 5.0 h, has 11.3 h: ok |
 
   "Needs" is time as the chip counts it. When the set current is above the input limit, "the charger timers will be proportionately slowed down" (p. 25). Actual charging still takes about 9 to 10 hours.
