@@ -29,9 +29,9 @@ The board is 66 x 40 mm, 2 layers, 1.6 mm. The full design notes, pin use and th
 
 **The board was placed and routed by a script and no person has reviewed it.** Have someone who has built boards look over the schematic PDF and the layout, and order a small prototype batch before anything larger. 15 reference designators had no room on the silkscreen and appear on the fabrication layer only.
 
-The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every board part and an LCSC number for SMT parts plus J2/J3 (**R7's LCSC number is wrong**, see the [desk review](rev-a-review.md)), plus the bought items that are not soldered (battery, pack thermistor lead, probe, antenna, cable gland, programming cable).
+The BOM in `hardware/fab/trash-sensor-node-revA-bom.csv` lists a manufacturer part number for every board part and an LCSC number for SMT parts plus J2/J3 , plus the bought items that are not soldered (battery, pack thermistor lead, probe, antenna, cable gland, programming cable).
 
-**Do not order yet:** the [2026-12-31 desk review](rev-a-review.md) lists four fixes to make first. See also the [earlier automated review](revA-review.md) for the resolved electrical findings (#52, #53) and remaining human sign-off requirement, and the [Rev A pilot review](pilot-review.md) for the enclosure fit findings, gateway survey, and acceptance checklists.
+**Do not order yet:** the [2026-12-31 desk review](rev-a-review.md) lists four must-fix items. The fixes are drafted in the design files, but no person who designs boards has signed them off. See also the [earlier automated review](revA-review.md) for the resolved electrical findings (#52, #53) and remaining human sign-off requirement, and the [Rev A pilot review](pilot-review.md) for the enclosure fit findings, gateway survey, and acceptance checklists.
 
 ## Cost
 
@@ -68,7 +68,7 @@ Screw terminal J4, from the top of the board. The silkscreen numbers the end pos
 - Cut the plug off the probe cable. A plug will not pass through the PG7 gland.
 - The solar panel must be a "6 V" type with an open-circuit voltage of 9 V or less.
 - Battery connector J3: pin 1 is minus and pin 2 is plus. Check the keyed pack with a multimeter before connecting it. Q1+Q2+R11+C15+R21 blocks a reversed pack with or without USB/solar attached; note that a pack whose internal BMS has tripped open (0 V) must be woken externally.
-- Pack thermistor connector J2 (JST-ZH 2-pin): plug in the pack-bonded 10 kΩ NTC lead (`Murata NXFT15XH103FA2B100` taped to the Adafruit 354 cells). On-board `TH1` is left DNP by default; never populate `TH1` while `J2` is used. Leaving `J2` unplugged fails safe (charging disabled).
+- Pack thermistor connector J2 (JST-ZH 2-pin): plug in a 10 kΩ NTC lead taped to the Adafruit 354 cells (`Semitec 103AT-2` with two sleeved wires and a JST `ZHR-2` plug, either way round; the older `Murata NXFT15XH103FA2B100` lead also works but is obsolete). On-board `TH1` is left DNP by default; never populate `TH1` while `J2` is used. Leaving `J2` unplugged fails safe (charging disabled).
 
 ## Flashing
 
@@ -148,7 +148,7 @@ Confirm these before ordering parts or relying on them:
 - **A02YYUW wire colours** are from memory. The frame format (0xFF, high byte, low byte, checksum; millimetres; 9600 baud) matches DFRobot's wiki.
 - **A02YYUW probe mount.** V3 assumes a 22 mm cylindrical body. The specified DFRobot SEN0311 has a rectangular housing with mounting ears. Confirm the part in hand and fit a compatible bracket before printing deployment cases. See the [fit review](pilot-review.md#1-enclosure-v3).
 - **Battery plug polarity** (see [Wiring](#wiring)).
-- **Part numbers.** Every board part has an MPN, and all SMT parts (plus `J2`/`J3`) have LCSC numbers in `hardware/gen/design.py`. Two need changing: `R7` (`C245997` is 681 Ω; use `C185315`) and `J2` (`C20088552` has no stock; use `C158011`). See the [desk review](rev-a-review.md). Confirm RAK order code `306041` (no-IPEX, RF on pin 12) on JLCPCB `C18548052` (or DigiKey `4735-RAK3172-9-SM-NICT-ND`) at order time, and note `TPS22917DBVT` (`C2680344`) as the 250-pc reel alternate for `U3`. Through-hole connectors (`J4`, `J6`, `J7`, `J8`, `J9`) are sourced from DigiKey/Mouser.
+- **Part numbers.** Every board part has an MPN, and all SMT parts (plus `J2`/`J3`) have LCSC numbers in `hardware/gen/design.py`. All were compared with LCSC's live records on 2026-12-31; see the [desk review](rev-a-review.md). Confirm RAK order code `306041` (no-IPEX, RF on pin 12) on JLCPCB `C18548052` (or DigiKey `4735-RAK3172-9-SM-NICT-ND`) at order time, and note `TPS22917DBVT` (`C2680344`) as the 250-pc reel alternate for `U3`. Through-hole connectors (`J4`, `J6`, `J7`, `J8`, `J9`) are sourced from DigiKey/Mouser.
 - **RF performance.** The 51 ohm antenna trace is a formula result. Nothing was simulated or measured.
 - **Battery life.** The estimate is 2 to 2.5 mAh a day at 15-minute readings, plus self-discharge, which fits the 4400 mAh pack for more than a year. Nothing was measured.
 - **SMA thread.** The KiCad model shows 9.7 mm of the connector outside the floor. How much of that is thread was not checked.

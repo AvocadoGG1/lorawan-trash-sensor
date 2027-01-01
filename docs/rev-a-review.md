@@ -6,9 +6,9 @@ Date: 2026-12-31. For [issue #2](https://github.com/AvocadoGG1/lorawan-trash-sen
 
 ## Verdict
 
-**Do not order yet.** Four problems must be fixed first. All are small: two part numbers, one resistor value and one wire.
+**Do not order yet.** A second check on 2026-12-31 went back to the datasheets and board files. All four problems below are real. Fixes for all four are now drafted in the design files on this branch. **A person who designs boards must still check the schematic and layout.**
 
-| # | Must fix before ordering | Change |
+| # | Problem found | Change |
 |---|---|---|
 | 1 | The part number for R7 buys a 681 Ω resistor instead of 68.1 kΩ, so the charger would stop within minutes | Parts list only |
 | 2 | C12 on the sensor power switch goes to ground; TI says it must go to the switch's input | Schematic and layout |
@@ -16,6 +16,17 @@ Date: 2026-12-31. For [issue #2](https://github.com/AvocadoGG1/lorawan-trash-sen
 | 4 | The battery thermistor lead is obsolete, and the listed J2 connector has no stock. Without both, the board never charges | Parts list only |
 
 The probe also does not fit the v3 enclosure clamp (finding 5). That does not stop a board order, but do not print final cases.
+
+### Second check: confirmed, corrected, new
+
+| Item | Result |
+|---|---|
+| 1. R7 | **Confirmed.** LCSC's live record for `C245997` is `RC0603FR-07681RL`. A repository test expected that wrong number, so it protected the mistake; it now expects `C185315` |
+| 2. C12 | **Confirmed** in the pin table and section 9.3.2. What the old wiring would have done is still an inference |
+| 3. R6 | **Confirmed by a new calculation**, with one correction: the fault is not certain. If USB voltage sags, the input limit slows the timer and the charge may finish |
+| 4. Thermistor and J2 | **Partly corrected.** J2's new number is right. The Semitec 103AT-2 is the right value, but it is a bead with bare 17 mm legs, not a ready-made lead. It needs two wires and a plug |
+| New: J2 pin length | JST says its 3.4 mm pins suit a 1.6 mm board. J2 has the 2.7 mm pins, and this board is 1.6 mm. See finding 4 |
+| New must-fix problems | None found |
 
 Each finding is marked **file** (read from the repository or a datasheet), **estimate** (calculated) or **bench** (needs a real test).
 
@@ -30,14 +41,15 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 - **File.** The BOM asks for 68.1 kΩ, `RC0603FR-0768K1L`, but lists LCSC `C245997`. Both [lcsc.com](https://www.lcsc.com/product-detail/C245997.html) and [jlcpcb.com](https://jlcpcb.com/partdetail/C245997) show `C245997` as `RC0603FR-07681RL`, 681 Ω.
 - **Why it matters.** R7 sets the charge timer. The BQ24074 accepts 18 to 72 kΩ ([SLUS810N](https://www.ti.com/lit/ds/symlink/bq24074.pdf) p. 13). By equation 7 (p. 27), 681 Ω gives about 5.4 minutes instead of 9 hours (estimate; it is outside the valid range, so the real behaviour is undefined).
 - **Tried to disprove it.** Two sites agree, and the parameter table says 681 Ω. A shop that buys by manufacturer number would get the right part. JLCPCB assembly uses the LCSC number.
-- **Change.** In the `LCSC` table in `hardware/gen/design.py`, set `"RC0603FR-0768K1L": "C185315"`, then re-run `export.py`. `C185315` was read as `RC0603FR-0768K1L`, 68.1 kΩ 1%, 88,300 in stock.
+- **What R7 affects.** Only the two timers: 41 / 55 / 68 minutes for pre-charge and 6.8 / 9.1 / 11.3 hours for the main charge (min / typical / max). It does not change the charge current, the end-of-charge current or the temperature limits.
+- **Done.** The `LCSC` table now has `"RC0603FR-0768K1L": "C185315"`: 68.1 kΩ 1% 0603, 88,300 in stock. The value and footprint did not change.
 
 ### 2. C12 on the sensor switch goes to the wrong net
 
 - **File.** `design.py` line 122 connects C12 from `CT` to `GND`. The TPS22917 datasheet says "A capacitor **to VIN** on the CT pin sets the slew rate" ([SLVSDW8B](https://www.ti.com/lit/ds/symlink/tps22917.pdf) section 9.3.2, p. 15). The pin table (p. 4) and the drawing on p. 1 say the same.
 - **Why it matters.** The switch is a P-channel MOSFET (p. 1). A capacitor to ground probably holds its gate low when 3.3 V first appears, which would switch the sensor rail on briefly and uncontrolled. That effect is my inference; TI does not describe this wiring.
 - **Tried to disprove it.** In steady use the two connections may ramp alike, so the board could well work. But it is outside the datasheet, and it costs nothing to fix now.
-- **Change.** Make line 122 `"CT", "+3V3"` instead of `"CT", "GND"`. Place C12 beside U3 so that it reaches pins 4 and 1. Regenerate, then repeat ERC and DRC.
+- **Done.** C12 now joins `CT` and `+3V3`. It moved from the right of U3 to just below it (46.0, 12.6 mm), and the board was routed again by the generator. The `CT` track is now under 3 mm. The other end reaches 3.3 V through a via and a bottom-layer track to the regulator side, not straight to U3 pin 1. That is fine for a capacitor that carries only microamps, but the reviewer should look at it. First, the generator was shown to rebuild the old board exactly. So every difference comes from this change: C12 itself, the 3.3 V feed, and short pieces of `SENS_EN`, `UART1_TX`, `VBAT` and ground next to them. No other part moved.
 - **Do not just leave C12 off.** Estimate: with CT open the rail rises at 44 mV/µs (p. 7, 3.6 V row), which pulls about 480 mA into C7 + C8. That could dip the radio's 3.3 V supply. With 1 nF it is about 21 mA.
 
 ### 3. R6: the safety timer can beat the battery
@@ -52,14 +64,29 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 
   "Needs" is time as the chip counts it. When the set current is above the input limit, "the charger timers will be proportionately slowed down" (p. 25). Actual charging still takes about 9 to 10 hours.
 - **Tried to disprove it.** The earlier review says the slowdown prevents false trips. That holds only when the input limit is clearly below the set current; at 1.8 kΩ they are nearly equal. A pack that is not empty will usually finish, and unplugging resets the timer. So this is a nuisance fault and a part-charged pack, not a danger.
-- **Change.** R6 to `1k`, `RC0603FR-071KL`, `C22548` (already used for R8 and R17). The input limit still caps the current at 500 mA, and the pack allows 4400 mA ([pack specification](https://cdn-shop.adafruit.com/product-files/354/C449_-_ICR18650_4400mAh_3.7V_with_PCM_20140728_APPROVED_8.18.pdf) p. 2). Charging ends at about 89 mA.
+- **Done.** R6 is now `1k`, `RC0603FR-071KL`, `C22548` (already used for R8 and R17).
+- **What else R6 changes** (datasheet p. 13; 1 kΩ is inside the allowed 590 Ω to 8.9 kΩ):
+
+| | 1.8 kΩ | 1.0 kΩ |
+|---|---|---|
+| Set charge current, min / typical / max | 443 / 494 / 542 mA | 797 / 890 / 975 mA |
+| Largest real charge current (USB500 input limit) | about 475 mA | the same |
+| Pre-charge of a very flat pack, typical | 49 mA | 88 mA |
+| Charging ends at, typical | 49 mA | 89 mA |
+
+  The pack allows 4400 mA ([pack specification](https://cdn-shop.adafruit.com/product-files/354/C449_-_ICR18650_4400mAh_3.7V_with_PCM_20140728_APPROVED_8.18.pdf) p. 2). Temperature limits do not change. A weak solar panel cannot end the charge early: the chip ignores the end-of-charge current while the input limits the charge (section 9.3.5).
+- **Margin.** The worst-case chip has only about half an hour to spare (estimate), so the full-charge bench test still matters.
 
 ### 4. Battery thermistor and its connector
 
 - **File.** TH1 is not fitted, so the charger only runs with a thermistor plugged into J2. An open input reads as "too cold" and stops charging (SLUS810N p. 29).
 - The lead in the BOM, Murata `NXFT15XH103FA2B100`, is listed as **obsolete** by [DigiKey](https://www.digikey.hk/en/products/detail/murata-electronics/NXFT15XH103FA2B100/2533821), [Future](https://www.futureelectronics.com/p/4087671) and [Octopart](https://octopart.com/part/murata/NXFT15XH103FA2B100). DigiKey still showed about 15,900 left.
 - J2's listing, `C20088552`, had **0** in stock at LCSC and JLCPCB.
-- **Change.** J2 to `C158011`, `B2B-ZR(LF)(SN)`, the same JST part with 4,540 in stock. For the prototypes, buy the Murata lead while it lasts. For later batches, use a lead made with a Semitec 103AT-2, the type TI names (p. 30); its stock was not checked.
+- **Done, J2.** Now `C158011`, `B2B-ZR(LF)(SN)`: the same JST part, 4,540 in stock. `(LF)(SN)` is only JST's lead-free label. Same footprint and pin order.
+- **Done, thermistor.** The parts list now has the Semitec `103AT-2`, the type TI names (p. 30): 10 kΩ ±1% at 25 °C ([data sheet](https://static.rapidonline.com/pdf/30167_v2.pdf)). A DigiKey search listing showed about 11,300 in stock; DigiKey's page itself could not be opened. The Murata lead is listed as the alternative while stock lasts.
+- **It needs assembly.** Solder and sleeve two AWG 28 to 26 wires onto the bare legs, then crimp them into a JST `ZHR-2` plug with two `SZH-002T-P0.5` contacts. [JST's sheet](https://datasheet.lcsc.com/datasheet/pdf/fd137b993201486eaf6de3ca021ec1ce.pdf) (p. 2) shows these with the `B2B-ZR`. Both are now in the parts list. A thermistor works either way round.
+- **Temperature limits with the 103AT-2** (estimate from both data sheets): charging stops below about -1 °C (-3 to +2) and above about 51 °C (47 to 56).
+- **Decide: J2 pin length.** JST notes that headers with 3.4 mm pins are "suited for the 1.6mm thick PC board". With 2.7 mm pins about 1.1 mm shows below this board. That can be soldered, but `B2B-ZR-3.4(LF)(SN)`, LCSC `C163033` (20,490 in stock), is JST's match. Only the pin length differs. The reviewer should choose.
 
 ## Should fix or decide
 
@@ -76,6 +103,7 @@ Each finding is marked **file** (read from the repository or a datasheet), **est
 
 - **File.** The pack may be charged at 0 to 45 °C (specification p. 2). The charger stops at 300 mV on TS (p. 13), which is about 51 °C with this thermistor, and 47 to 56 °C across tolerance (estimate).
 - **Tried to fix it with resistors.** TI's two-resistor circuit (p. 30) only widens the range. A single parallel resistor moves the hot limit but defeats the cold limit.
+- **Another option.** A 10 kΩ thermistor with a steeper curve moves both limits inwards without changing the board. With a B value near 4250 the limits are about 5 °C and 45.5 °C typical, and 42 to 49 °C for the hot one across the charger's tolerance (estimate). No such part was chosen or checked.
 - **Decision for the first batch.** Charge indoors by USB and leave the solar panel off until #14 gives real box temperatures. For later boards, connect U1 pin 4 (CE) to a spare module pin with a pull-down, so firmware can stop charging.
 
 ### 8. Smaller points
@@ -111,7 +139,7 @@ Not independently checked: JST, Omron, Littelfuse, Phoenix and Amphenol footprin
 
 ## Parts list
 
-All 40 lines with an LCSC number were compared with LCSC's live record today. Only R7 is a different part. J3 and J5 differ only by a lead-free suffix, and J1 by leg length. LCSC lists all 40 as normal production.
+All 40 lines with an LCSC number were compared with LCSC's live record, and the 39 numbers now in `design.py` were compared again after the fixes. R7 was the only wrong part, and it is corrected. J3 and J5 differ only by a lead-free suffix, and J1 by leg length. LCSC lists all 40 as normal production.
 
 | Risky part | Seen today | Substitute |
 |---|---|---|
@@ -182,6 +210,6 @@ The probe sends only a distance, so one reading can never separate the two. Echo
 
 ## Before placing the order
 
-1. Make changes 1 to 4 in `hardware/gen/design.py`, regenerate, and repeat ERC, DRC and `check_fab.py`.
-2. Compare every LCSC number with its manufacturer number again. `check_fab.py` cannot catch a wrong one.
-3. Have a person who designs boards look at the schematic and layout.
+1. Have a person who designs boards look at the schematic and layout, above all C12 and the tracks around it.
+2. Choose J2's pin length (finding 4).
+3. Compare every LCSC number and its stock again on the day of the order. `check_fab.py` cannot catch a wrong one.

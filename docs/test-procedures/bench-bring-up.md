@@ -37,7 +37,7 @@ The board's flashing, keys and on-site settings are described in [Rev A board](.
 ### 3. USB and charging (real pack only)
 
 1. Plug the pack-bonded 10 kΩ NTC thermistor lead into `J2` (charging is intentionally held off if `TS` is open). Connect the pack to `J3`, then USB-C. Record VBUS, VIN_CHG, VSYS and VBAT. Check that the amber LED (D6) shows charging and that `VIN_CHG` stays above BQ24074's ~4.5 V VIN-DPM threshold across the upgraded `MBR120VLSFT1G` diode (`D1`).
-2. Note the charge current if you can measure it at the pack (the design sets about 494 mA, limited by USB500 mode; `R7 = 68.1 kΩ` sets ~54.5 min precharge / ~9.08 h max charge timer, extended dynamically under VIN-DPM; see the [pilot review](../pilot-review.md#2-pcb-bom-and-prototype-release)).
+2. Note the charge current if you can measure it at the pack (expect at most about 475 mA, set by the USB500 input limit, less if `VIN_CHG` sags to ~4.5 V; R6 = 1 kΩ sets a higher 890 mA on purpose; `R7 = 68.1 kΩ` sets ~54.5 min precharge / ~9.08 h max charge timer, slowed while the input limits the current; see the [pilot review](../pilot-review.md#2-pcb-bom-and-prototype-release)).
 3. Feel or measure U1 after 10 minutes of charging. Record its temperature.
 
 ### 4. Flash and bench sketch

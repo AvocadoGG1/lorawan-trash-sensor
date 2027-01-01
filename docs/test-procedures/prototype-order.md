@@ -69,7 +69,7 @@ Open the zip in the fab's online viewer or KiCad's GerbView and confirm:
 |---|---|---|
 | Quantity | 5 bare boards, 2–5 assembled | Small batch first, as the handoff advises |
 | Assembly | Bare board and hand assembly / top-side SMT by the assembler, through-hole by hand / full assembly | Through-hole parts: J2, J3, J4, J6, J7, J9 (bottom) and the shell tabs of J1. U1 is a 0.5 mm VQFN with an exposed pad, which is hard to hand-solder. |
-| Parts not on the board | Never sent to the assembler | Battery, pack thermistor lead (`NXFT15XH103FA2B100`), probe, antenna, gland and programming cable: the off-board table at the bottom of the BOM |
+| Parts not on the board | Never sent to the assembler | Battery, pack thermistor (`103AT-2`) with its `ZHR-2` plug and contacts, probe, antenna, gland and programming cable: the off-board table at the bottom of the BOM |
 | Finish, mask colour | ENIG or lead-free HASL; any colour | |
 | Substitutes | As approved in #2 | `U3` (`TPS22917DBVT` / `C2680344`), `Q2` (`BSS138-7-F` / `C40912`), and any out-of-stock passives |
 
