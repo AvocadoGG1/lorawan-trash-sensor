@@ -66,7 +66,7 @@ A rev A sensor costs roughly $95 in parts. Most of those prices are estimates, s
 
 | Version | What it is | Status |
 | --- | --- | --- |
-| [Custom board (Rev A)](docs/rev-a-board.md) | A custom board around a RAK3172 radio, in a printed case | Designed, not ordered |
+| [Custom board (Rev A)](docs/rev-a-board.md) | A custom board around a RAK3172 radio, in a printed case | **Draft: not ready to order until a board designer signs it off** ([review](docs/rev-a-review.md)) |
 | [Kit prototype](firmware/TrashSensorHeltec/README.md) | A Heltec CubeCell AB02S with an HC-SR04 sensor | Compiles, not run on hardware |
 | [CubeCell prototype](docs/cubecell-prototype.md) | A rebuild of the original sensor that sat under a bin lid | Earlier version; the original's distance sensor was tested |
 | [Local display](local-display/README.md) | Shows the fill level on its own screen, with no radio | Compiles, not run on hardware |

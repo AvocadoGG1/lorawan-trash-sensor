@@ -6,7 +6,7 @@ Date: 2026-12-31. For [issue #2](https://github.com/AvocadoGG1/lorawan-trash-sen
 
 ## Verdict
 
-**Do not order yet.** A second check on 2026-12-31 went back to the datasheets and board files. All four problems below are real. Fixes for all four are now drafted in the design files on this branch. **A person who designs boards must still check the schematic and layout.**
+**Do not order yet.** A second check on 2026-12-31 went back to the datasheets and board files. All four problems below are real. Fixes for all four are now drafted in the design files. **A person who designs boards must still check the schematic and layout.**
 
 | # | Problem found | Change |
 |---|---|---|
